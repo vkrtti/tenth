@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215222021'
+const BUILD = '20261215223525'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1175,6 +1175,10 @@ async function tieredRound() {
 // only where Deezer's tags are reliable and the playlists mix in other genres (Britney in Modern rock, Becky Hill in rap);
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
 const GENRES = { 3: [152, 85, 464], 5: [116, 165, 169], 14: [116, 165, 169], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
+const artistLang = new Map()
+// common English words: a title with one of them is clearly English ("Hips Don't Lie"); one without is unclear ("Zoblazo", "Bang")
+const EN_WORDS = new Set("the a an i you me my your we us our he she it they them him her his this that is are was be been am do dont don't did not no yes all and or but if so to of in on at for with from up down out off over into like love baby girl boy man heart night day time life world way go going gone get got want need know feel make take give come back home good bad new old one two more never ever always just only still let say tell see look think call can can't cant won't wont will would should could i'm im you're youre it's its what when where why who how here there now tonight forever again away right wrong last first little big hot cold high low fire light dark dance party music song sun moon star stars sky rain blue red black white gold money dream dreams eyes hands mind soul body free alone together without about around".split(' '))
+const enClear = s => (s || '').toLowerCase().replace(/[’']/g, "'").split(/[^a-z']+/).some(w => EN_WORDS.has(w))
 const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re-?recorded|greatest hits|best of|the essential|anthology|the collection/i
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr, d = curDiff) {
@@ -1195,6 +1199,18 @@ async function checkSong(t, tr, d = curDiff) {
   // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
   // aren't checked this way: their songs carry reissue dates and late ISRCs (the ISRC system started in 1986)
   if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
+  // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
+  // but an artist whose top songs are mostly French or Spanish is not an English-language act
+  if (CATS[t.c] && CATS[t.c][3] !== 'fi' && tr.artist && tr.artist.id && !enClear(t.title) && !FAMOUS.some(f => ck(t.title).includes(f))) {
+    let bad = artistLang.get(tr.artist.id)
+    if (bad === undefined) {
+      const r = await dz('artist/' + tr.artist.id + '/top?limit=12'), l = ((r && r.data) || []).map(x => ({ title: x.title_short || x.title, artist: (x.artist && x.artist.name) || t.artist }))
+      const n = l.filter(x => !englishText(x) || finnish(x)).length
+      bad = l.length >= 4 && n >= 3 && n / l.length >= .35
+      artistLang.set(tr.artist.id, bad)
+    }
+    if (bad) return 'lang'
+  }
   if (GENRES[t.c] && al.id) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
