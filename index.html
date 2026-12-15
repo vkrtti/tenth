@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215034230'
+const BUILD = '20261215034442'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -590,7 +590,8 @@ const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon 
 const FI_ARTISTS = new Set(['nightwish','him','children of bodom','sonata arctica','stratovarius','apocalyptica','amorphis','lordi','the rasmus','insomnium','ensiferum','korpiklaani','turisas','wintersun','kalmah','moonsorrow','finntroll','beast in black','battle beast','swallow the sun','reckless love','hanoi rocks','negative','poets of the fall','sunrise avenue','michael monroe','brother firetribe','lost society','stam1na','mokoma','kotiteollisuus','diablo','terasbetoni','tarot','norther','omnium gatherum','the 69 eyes','blind channel','bomfunk mcs','darude','waldos people','alma','kaarija','isac elliot','robin','haloo helsinki','antti tuisku','cheek','jvg','elastinen','sanni','erika vikman','lauri tahka','kaija koo','apulanta','eppu normaali','yo','popeda','dingo','leevi and the leavings','j karjalainen','hector','juice leskinen','irwin goodman','kikka','topi sorsakoski','mamba','nelja ruusua','zen cafe','egotrippi','pmmp','chisu','jenni vartiainen','vesala','ellinoora','gasellit','pyhimys','mikael gabriel','nikke ankara','arttu wiskari','teflon brothers','kasmir','behm','arppa','lxandra','saara aalto','ville valo','von hertzen brothers','smack','hurriganes','sielun veljet','jari sillanpaa','paula koivuniemi','katri helena','frederik','fintelligens','paleface','ruudolf','spekti','sini sabotage','vilma alina','kalle lindroth','yasin','bess','jore marjaranta','samuli putro','tuure kilpelainen','ismo alanko','anssi kela','kolmas nainen','klamydia','turmion katilot','raptori','ultra bra','scandinavian music group','happoradio','uniikki','averagekidluke','william','gettomasa','f','costee','etta','portion boys','nopsajalka','olavi uusivirta','juha tapio','jippu','suvi tera','tommi lantinen','samuli edelmann','vicky rosti','danny','jamppa tuominen','olavi virta','tapio rautavaara','kari tapio','reijo taipale','eino gron','frederik','marion rung','lea laven','tauski','kai hyttinen','matti ja teppo','charlies','agents','yona'])
 // a long word that is spelled the Finnish way: ends in a vowel, has a doubled letter or a Finnish vowel pair,
 // and none of b c f q w x z sh ch th ph (or g outside "ng")
-const fiWord = w => w.length >= 6 && /[aeiouyäö]$/.test(w) && !/[bcfqwxz]|sh|ch|th|ph/.test(w) && !/g/.test(w.replace(/ng/g, '')) && /(aa|ee|ii|oo|uu|yy|ää|öö|kk|tt|pp|ll|nn|mm|ss|rr|uo|yö|ie|äi|au|ou|ei|ui|ai|oi)/.test(w)
+const EN_LOOKALIKE = new Set(['tattoo','tissue','little','battle','bottle','settle','kettle','pretty','coffee','toffee','needle','puddle','apple','titanium','mamma','piano','tornado','sorry','killer','summer','lonely','happy','pussy','sassy','bossa','lasso','cappuccino','espresso','stiletto','ghetto','motto','gelato','potato','tomato','ammo'])
+const fiWord = w => !EN_LOOKALIKE.has(w) && w.length >= 6 && /[aeiouyäö]$/.test(w) && !/[bcfqwxz]|sh|ch|th|ph/.test(w) && !/g/.test(w.replace(/ng/g, '')) && /(aa|ee|ii|oo|uu|yy|ää|öö|kk|tt|pp|ll|nn|mm|ss|rr|uo|yö|ie|äi|au|ou|ei|ui|ai|oi)/.test(w)
 // ä/ö count only without other languages' accents; short Finnish words (te, ole, en…) are common elsewhere, so need two
 const fiText = (s, title) => {
   const l = (s || '').toLowerCase()
@@ -599,12 +600,16 @@ const fiText = (s, title) => {
   if (/[äö]/.test(l)) return true
   const w = l.split(/[^a-zäö0-9]+/).filter(Boolean)
   const shortHits = w.filter(x => x.length <= 3 && FI_WORDS.has(x)).length
-  return w.some(x => (x.length > 3 && FI_WORDS.has(x)) || (title && fiWord(x))) || shortHits >= 2
+  if (w.some(x => x.length > 3 && FI_WORDS.has(x)) || shortHits >= 2) return true
+  // spelling alone only counts when no word in the title is clearly not Finnish ("Scar Tissue")
+  return !!title && w.some(fiWord) && !w.some(x => /[bcfqwxz]|sh|th|ph/.test(x) && !['feat', 'ft'].includes(x))
 }
+// strong evidence: Finnish letters or real Finnish words (used to vouch for an artist)
+const fiStrong = s => { const l = (s || '').toLowerCase(); if (/[áàâãéèêëíìîïóòôõúùûüñçßðþøæ]/.test(l)) return false; return /[äö]/.test(l) || l.split(/[^a-zäö0-9]+/).filter(x => x.length > 3 && FI_WORDS.has(x)).length > 0 }
 function fiOnly(list) {
   const looks = t => fiText(t.title, true) || fiText(t.artist) || FI_ARTISTS.has(norm(t.artist).replace(/ and /g, ' and '))
   const per = new Map()
-  for (const t of list) if (looks(t)) per.set(ck(t.artist), (per.get(ck(t.artist)) || 0) + 1)
+  for (const t of list) if (fiStrong(t.title) || FI_ARTISTS.has(norm(t.artist))) per.set(ck(t.artist), (per.get(ck(t.artist)) || 0) + 1)
   return list.filter(t => looks(t) || (per.get(ck(t.artist)) || 0) >= 2)
 }
 let diag = {}
