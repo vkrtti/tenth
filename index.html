@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215223525'
+const BUILD = '20261215223702'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1176,6 +1176,8 @@ async function tieredRound() {
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
 const GENRES = { 3: [152, 85, 464], 5: [116, 165, 169], 14: [116, 165, 169], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
 const artistLang = new Map()
+// last year of each decade category; only decades well before a category's start are compared (lists overlap at the edges: Titanium sits in 2000s playlists)
+const DECADE_END = { 8: 1969, 9: 1979, 10: 1989, 11: 1999, 12: 2009, 13: 2019 }
 // common English words: a title with one of them is clearly English ("Hips Don't Lie"); one without is unclear ("Zoblazo", "Bang")
 const EN_WORDS = new Set("the a an i you me my your we us our he she it they them him her his this that is are was be been am do dont don't did not no yes all and or but if so to of in on at for with from up down out off over into like love baby girl boy man heart night day time life world way go going gone get got want need know feel make take give come back home good bad new old one two more never ever always just only still let say tell see look think call can can't cant won't wont will would should could i'm im you're youre it's its what when where why who how here there now tonight forever again away right wrong last first little big hot cold high low fire light dark dance party music song sun moon star stars sky rain blue red black white gold money dream dreams eyes hands mind soul body free alone together without about around".split(' '))
 const enClear = s => (s || '').toLowerCase().replace(/[’']/g, "'").split(/[^a-z']+/).some(w => EN_WORDS.has(w))
@@ -1193,7 +1195,7 @@ async function checkSong(t, tr, d = curDiff) {
     // a song that is also on an older decade's list is older than its date says ("Losing My Religion" in Modern rock)
     if (o.min >= 2010) {
       const k = canon(t.title) + '|' + ck(t.artist)
-      for (let c = 8; c <= 13; c++) if (OPT(c).max < o.min + 2) { const l = catCache.get(c) || cGet(c); if (l && l.some(x => canon(x.title) + '|' + ck(x.artist) === k)) return 'year' }
+      for (let c = 8; c <= 13; c++) if (DECADE_END[c] < o.min - 5) { const l = catCache.get(c) || cGet(c); if (l && l.some(x => canon(x.title) + '|' + ck(x.artist) === k)) return 'year' }
     }
   }
   // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
