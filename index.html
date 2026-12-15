@@ -86,11 +86,11 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <svg class="doodle" style="left:30%;bottom:4%;width:70px" viewBox="0 0 80 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 30c10-20 18-20 22 0s14 6 18-8 12-14 18 4M60 20l6 8 6-10"/></svg>
   <div>
     <h1>One tenth of a second</h1>
-    <p>That's all you hear at first. Name the song, or skip to hear a little more. Every run is 5 rounds, from Easy to Impossible. Or pick your own categories and difficulty.</p>
+    <p>That's all you hear at first. Name the song, or skip to hear a little more. Every run is 5 songs, from the biggest hits to the rarest. Or pick your own categories and difficulty.</p>
     <ol class="ramp" aria-label="Unlimited run: difficulty per round">
       <li>Easy</li><li>Medium</li><li>Hard</li><li>Expert</li><li>Impossible</li>
     </ol>
-    <p class="dnote">Unlimited: 5 rounds that get harder each time. Play as many runs as you like.</p>
+    <p class="dnote">Every song: 0.1 s → 16 s, 7 tries. Songs get less common each round. Play as many runs as you like.</p>
     <button class="split" id="playUnl"><span>Start a run</span><em aria-hidden="true">›</em></button>
     <a class="ghost" href="#pick">Or play 5 rounds by category</a>
     <div id="msg" role="status"></div>
@@ -543,18 +543,21 @@ async function catTracks(i, say) {
 // ---------- difficulties for unlimited mode ----------
 // cats = big-mix categories that feed the pool, top = how many of the most recognizable songs to keep
 const BIG = [50, 51, 52, 53, 54]
-// unlimited: top = how many of the most recognizable songs that level draws from
-// categories: frac = share of each category's best-known songs (min 40), so small categories stay fair
 const LEVELS = ['easy', 'medium', 'hard', 'expert', 'impossible']
+// same clips and tries for every round; difficulty only changes how well-known the songs are.
+// Songs are ranked by how many popular playlists they appear on; each level draws from its own band.
+// band = rank range in the Unlimited pool, fband = share of a category's ranking (min 30 songs)
+const LADDER = [0.1, 0.5, 1, 2, 4, 8, 16]
 const DIFFS = {
   ramp:       { name: 'Unlimited',  cats: BIG, top: 1e9, note: '', cnote: '' },
-  mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round, Easy to Impossible', cnote: 'A random difficulty every round, Easy to Impossible' },
-  easy:       { name: 'Easy',       cats: [50, 52, 0], top: 700,  frac: .3, ladder: [0.5, 1, 2, 4, 8, 16],      start: '0',    note: 'The ~700 biggest hits · 0.5 s → 16 s · 6 tries', cnote: 'Best-known 30% of the songs · 0.5 s → 16 s · 6 tries' },
-  medium:     { name: 'Medium',     cats: [50, 51, 52], top: 2000, frac: .6, ladder: [0.1, 0.5, 1, 2, 4, 8, 16], start: '0',    note: '~2,000 hits · 0.1 s → 16 s · 7 tries', cnote: 'Best-known 60% of the songs · 0.1 s → 16 s · 7 tries' },
-  hard:       { name: 'Hard',       cats: BIG, top: 4000, frac: 1,  ladder: [0.1, 0.3, 1, 2, 4, 8, 16],   start: '0',    note: '~4,000 songs · 0.1 s → 16 s · 7 tries, slower steps', cnote: 'Every song · 0.1 s → 16 s · 7 tries, slower steps' },
-  expert:     { name: 'Expert',     cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.3, 0.7, 1.5, 3, 7, 15], start: 'rand', note: 'Every song · 0.1 s → 15 s · random start point', cnote: 'Every song · 0.1 s → 15 s · random start point' },
-  impossible: { name: 'Impossible', cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.2, 0.5, 1, 3, 7, 15], start: 'rand', note: 'Every song · 0.1 s → 15 s · random start, tiny first steps', cnote: 'Every song · 0.1 s → 15 s · random start, tiny first steps' }
+  mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round', cnote: 'A random difficulty every round' },
+  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 20% of the songs' },
+  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'The next 20%: still well known' },
+  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'The middle 20%' },
+  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'The less-known 20%' },
+  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'The least-known 20%' }
 }
+for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.d); show() }
@@ -661,11 +664,15 @@ async function newRound() {
   curDiff = cfgDiff === 'ramp' ? LEVELS[Math.min(run.rounds.length, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
   const D = DIFFS[curDiff]
   ladder = D.ladder; playStart = D.start
-  const span = mode === 'unl' ? Math.min(pool.length, D.top) : Math.min(pool.length, Math.max(40, Math.ceil(D.frac * pool.length)))
+  let lo, hi
+  if (mode === 'unl') { lo = Math.min(D.band[0], Math.max(0, pool.length - 30)); hi = Math.min(pool.length, D.band[1]) }
+  else { const n = pool.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
+  if (hi <= lo) { lo = 0; hi = pool.length }
+  const span = hi - lo
   let idx = -1
-  for (let k = 0; k < 80 && idx < 0; k++) { const j = Math.floor(Math.random() * span); if (!used.has(j)) idx = j }
-  if (idx < 0) { for (let j = 0; j < span; j++) if (!used.has(j)) { idx = j; break } }
-  if (idx < 0) { for (let j = 0; j < span; j++) used.delete(j); idx = Math.floor(Math.random() * span) }
+  for (let k = 0; k < 80 && idx < 0; k++) { const j = lo + Math.floor(Math.random() * span); if (!used.has(j)) idx = j }
+  if (idx < 0) { for (let j = lo; j < hi; j++) if (!used.has(j)) { idx = j; break } }
+  if (idx < 0) { for (let j = lo; j < hi; j++) used.delete(j); idx = lo + Math.floor(Math.random() * span) }
   used.add(idx)
   cur = pool[idx]
   step = 0; hist = []; done = false
