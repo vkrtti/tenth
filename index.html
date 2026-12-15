@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215231922'
+const BUILD = '20261215235709'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c15-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c16-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -760,7 +760,7 @@ const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon 
 const FI_ARTISTS = new Set(['nightwish','him','children of bodom','sonata arctica','stratovarius','apocalyptica','amorphis','lordi','the rasmus','insomnium','ensiferum','korpiklaani','turisas','wintersun','kalmah','moonsorrow','finntroll','beast in black','battle beast','swallow the sun','reckless love','hanoi rocks','negative','poets of the fall','sunrise avenue','michael monroe','brother firetribe','lost society','stam1na','mokoma','kotiteollisuus','diablo','terasbetoni','tarot','norther','omnium gatherum','the 69 eyes','blind channel','bomfunk mcs','darude','waldos people','alma','kaarija','isac elliot','robin','haloo helsinki','antti tuisku','cheek','jvg','elastinen','sanni','erika vikman','lauri tahka','kaija koo','apulanta','eppu normaali','yo','popeda','dingo','leevi and the leavings','j karjalainen','hector','juice leskinen','irwin goodman','kikka','topi sorsakoski','mamba','nelja ruusua','zen cafe','egotrippi','pmmp','chisu','jenni vartiainen','vesala','ellinoora','gasellit','pyhimys','mikael gabriel','nikke ankara','arttu wiskari','teflon brothers','kasmir','behm','arppa','lxandra','saara aalto','ville valo','von hertzen brothers','smack','hurriganes','sielun veljet','jari sillanpaa','paula koivuniemi','katri helena','frederik','fintelligens','paleface','ruudolf','spekti','sini sabotage','vilma alina','kalle lindroth','yasin','bess','jore marjaranta','samuli putro','tuure kilpelainen','ismo alanko','anssi kela','kolmas nainen','klamydia','turmion katilot','raptori','ultra bra','scandinavian music group','happoradio','uniikki','averagekidluke','william','gettomasa','f','costee','etta','portion boys','nopsajalka','olavi uusivirta','juha tapio','jippu','suvi tera','tommi lantinen','samuli edelmann','vicky rosti','danny','jamppa tuominen','olavi virta','tapio rautavaara','kari tapio','reijo taipale','eino gron','frederik','marion rung','lea laven','tauski','kai hyttinen','matti ja teppo','charlies','agents','yona'])
 // a long word that is spelled the Finnish way: ends in a vowel, has a doubled letter or a Finnish vowel pair,
 // and none of b c f q w x z sh ch th ph (or g outside "ng")
-const EN_LOOKALIKE = new Set(['tattoo','tissue','little','battle','bottle','settle','kettle','pretty','coffee','toffee','needle','puddle','apple','titanium','mamma','piano','tornado','sorry','killer','summer','lonely','happy','pussy','sassy','bossa','lasso','cappuccino','espresso','stiletto','ghetto','motto','gelato','potato','tomato','ammo'])
+const EN_LOOKALIKE = new Set(['tattoo','tissue','little','battle','bottle','settle','kettle','pretty','coffee','toffee','needle','puddle','apple','titanium','mamma','piano','tornado','sorry','killer','summer','lonely','happy','pussy','sassy','bossa','lasso','cappuccino','houdini','bikini','martini','zucchini','safari','tsunami','kimono','origami','karaoke','mojito','mango','banana','sahara','havana','tequila','espresso','stiletto','ghetto','motto','gelato','potato','tomato','ammo'])
 const fiWord = w => !EN_LOOKALIKE.has(w) && w.length >= 6 && /[aeiouyäö]$/.test(w) && !/[bcfqwxz]|sh|ch|th|ph/.test(w) && !/g/.test(w.replace(/ng/g, '')) && /(aa|ee|ii|oo|uu|yy|ää|öö|kk|tt|pp|ll|nn|mm|ss|rr|uo|yö|ie|äi|au|ou|ei|ui|ai|oi)/.test(w)
 // ä/ö count only without other languages' accents; short Finnish words (te, ole, en…) are common elsewhere, so need two
 const fiText = (s, title) => {
@@ -791,7 +791,10 @@ function fiOnly(list) {
     if (FOREIGN_ARTISTS.has(a) || NON_EN_ARTISTS.has(a)) return false
     if (FI_ARTISTS.has(a)) return true
     if (p.n >= 3 && p.fi / p.n < .5) return false
-    return looks(t) || (p.strong >= 2 && p.fi / p.n >= .5)
+    // real Finnish evidence (ä/ö or a Finnish word) is enough; spelling alone ("Houdini" looks Finnish) needs
+    // the artist to look Finnish too, or to have another clearly Finnish song here
+    if (fiStrong(t.title) || fiText(t.artist)) return true
+    return (fiText(t.title, true) && p.strong >= 1) || (p.strong >= 2 && p.fi / p.n >= .5)
   })
 }
 // artists Deezer's Finnish playlists often mix in
@@ -1204,7 +1207,7 @@ async function tieredRound() {
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
 // rap categories take Rap/Hip Hop albums only (R&B has its own category); R&B takes R&B, Soul & Funk and Pop (much R&B is tagged Pop)
 const GENRES = { 3: [152, 85, 464], 5: [116], 14: [116], 40: [165, 169, 132], 4: [464, 152, 85], 7: [116], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
-const artistLang = new Map(), dKeys = new Map()
+const artistLang = new Map(), artistFi = new Map(), dKeys = new Map()
 // song keys of a decade list, built once (only from lists already loaded or saved)
 const decadeKeys = c => { if (dKeys.has(c)) return dKeys.get(c); const l = catCache.get(c) || cGet(c); if (!l) return new Set(); const k = new Set(l.map(x => canon(x.title) + '|' + ck(x.artist))); dKeys.set(c, k); return k }
 // last year of each decade category; only decades well before a category's start are compared (lists overlap at the edges: Titanium sits in 2000s playlists)
@@ -1234,6 +1237,16 @@ async function checkSong(t, tr, d = curDiff) {
   if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
   // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
   // but an artist whose top songs are mostly French or Spanish is not an English-language act
+  // Finnish categories: an artist outside the Finnish list whose best-known songs aren't Finnish is out (Dua Lipa)
+  if (CATS[t.c] && CATS[t.c][3] === 'fi' && tr.artist && tr.artist.id && !FI_ARTISTS.has(norm(t.artist))) {
+    let fiShare = artistFi.get(tr.artist.id)
+    if (fiShare === undefined) {
+      const r = await dz('artist/' + tr.artist.id + '/top?limit=12'), l = ((r && r.data) || []).map(x => x.title_short || x.title)
+      fiShare = l.length ? l.filter(x => fiText(x, true) || fiStrong(x)).length / l.length : 1
+      artistFi.set(tr.artist.id, fiShare)
+    }
+    if (fiShare < .3) return 'lang'
+  }
   if (CATS[t.c] && CATS[t.c][3] !== 'fi' && tr.artist && tr.artist.id && !enClear(t.title) && !FAMOUS.some(f => ck(t.title).includes(f))) {
     let bad = artistLang.get(tr.artist.id)
     if (bad === undefined) {
