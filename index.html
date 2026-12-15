@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215221440'
+const BUILD = '20261215222021'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -672,10 +672,10 @@ const CATS = [
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
  ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i }],
  // 8-13 decades
- ['60s hits', ['60s hits','sixties classics','60s pop','60s rock'], 0, 0, { min: 1958, max: 1971, must: /60|sixties/i }],
- ['70s hits', ['70s hits','seventies classics','70s rock','70s pop'], 0, 0, { min: 1968, max: 1981, must: /70|seventies/i }],
- ['80s hits', ['80s hits','eighties classics','80s pop','80s rock'], 0, 0, { min: 1978, max: 1991, must: /80|eighties/i }],
- ['90s hits', ['90s hits','nineties classics','90s pop','90s dance'], 0, 0, { min: 1988, max: 2001, must: /90|nineties/i }],
+ ['60s hits', ['60s hits','sixties classics','60s pop','60s rock'], 0, 0, { min: 1958, must: /60|sixties/i }],
+ ['70s hits', ['70s hits','seventies classics','70s rock','70s pop'], 0, 0, { min: 1968, must: /70|seventies/i }],
+ ['80s hits', ['80s hits','eighties classics','80s pop','80s rock'], 0, 0, { min: 1978, must: /80|eighties/i }],
+ ['90s hits', ['90s hits','nineties classics','90s pop','90s dance'], 0, 0, { min: 1988, must: /90|nineties/i }],
  ['2000s hits', ['2000s hits','00s pop','2000s party','noughties'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
  ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
  // 14-16 pop & hip-hop
@@ -1192,7 +1192,8 @@ async function checkSong(t, tr, d = curDiff) {
       for (let c = 8; c <= 13; c++) if (OPT(c).max < o.min + 2) { const l = catCache.get(c) || cGet(c); if (l && l.some(x => canon(x.title) + '|' + ck(x.artist) === k)) return 'year' }
     }
   }
-  // decades: a song first released after the decade is out ("Love Runs Out" 2014 in 90s hits); reissues keep their place
+  // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
+  // aren't checked this way: their songs carry reissue dates and late ISRCs (the ISRC system started in 1986)
   if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
   if (GENRES[t.c] && al.id) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
