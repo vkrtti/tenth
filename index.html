@@ -107,9 +107,15 @@ nav a:hover{background:rgba(255,255,255,.08)}
 #playBtn .pi{margin-left:5px}
 .len{font-weight:800;font-size:44px;line-height:1}
 .len small{display:block;font-weight:500;font-size:14px;color:var(--dim);margin-top:6px}
-.bar{display:flex;gap:4px;width:100%;max-width:300px}
-.bar i{flex:1;height:8px;border-radius:4px;background:rgba(184,227,233,.12)}
-.bar i.on{background:var(--acc)}.bar i.miss{background:var(--bad)}.bar i.skip{background:var(--panel)}
+.track{width:100%;max-width:340px}
+.rail{position:relative;height:10px;border-radius:5px;background:rgba(184,227,233,.1);margin:6px 0}
+.rail .open{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--panel);transition:width .25s}
+.rail .fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--acc);width:0}
+.rail .head{position:absolute;top:-5px;left:0;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 10px rgba(184,227,233,.7)}
+.tick{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:var(--bg);border:2px solid rgba(184,227,233,.35)}
+.tick.on{background:var(--acc);border-color:var(--acc)}.tick.miss{background:var(--bad);border-color:var(--bad)}.tick.skip{background:var(--dim);border-color:var(--dim)}.tick.cur{border-color:var(--acc)}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:10px}
+.times b{color:var(--ink);font-weight:600}
 .pool{font-size:13px;color:var(--dim)}
 .pool a{color:var(--ink)}
 .play h2{font-weight:600;font-size:20px;margin:0 0 14px}
@@ -129,6 +135,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .btn:hover{background:rgba(255,255,255,.12)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on);flex:1}
 .btn.pri:hover{background:var(--acc2)}
+.btn:disabled{opacity:.45;cursor:default}
 .reveal{display:flex;gap:18px;align-items:center;margin-bottom:18px}
 .reveal img{width:120px;height:120px;border-radius:14px;object-fit:cover;flex:none;background:var(--deep)}
 #verdict{font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
@@ -142,7 +149,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <div class="stage">
     <button id="playBtn" aria-label="Play clip"><i><svg class="pi" id="playIcon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></i></button>
     <div class="len tnum" id="clipInfo">0.1 s<small>Attempt 1 of 7</small></div>
-    <div class="bar" id="bar"></div>
+    <div class="track" aria-hidden="true"><div class="rail" id="rail"><div class="open" id="trOpen"></div><div class="fill" id="trFill"></div><div id="ticks"></div><div class="head" id="trHead"></div></div><div class="times tnum"><span><b id="trNow">0.00 s</b> / <span id="trLen">0.1 s</span></span><span id="trMax">16 s</span></div></div>
     <div class="pool"><span id="poolInfo"></span> · <a href="#" id="change">Change categories</a></div>
   </div>
   <div class="play">
@@ -156,6 +163,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
       </div>
       <div class="acts">
         <button class="btn" id="skip">Skip</button>
+        <button class="btn" id="giveup">Give up</button>
         <button class="btn pri" id="submit">Guess</button>
       </div>
     </div>
@@ -243,7 +251,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 const $ = id => document.getElementById(id)
 const au = $('au')
 let pool = [], order = [], cur = null, step = 0, ladder = [], hist = [], done = false, offset = 0, stopT = null, sugIdx = -1, sugList = []
-let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0'
+let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 
 // ---------- stats ----------
 const loadS = () => { try { return JSON.parse(localStorage.getItem('sg-stats')) || {} } catch { return {} } }
@@ -453,32 +461,50 @@ function newRound() {
   au.src = cur.p
   au.load()
   $('guesses').innerHTML = ''
-  $('guess').value = ''
+  $('guess').value = ''; chosen = null; updGuessBtn()
   $('guessArea').classList.remove('hide'); $('result').classList.add('hide')
   render()
   $('guess').focus({ preventScroll: true })
 }
 function render() {
-  $('bar').innerHTML = ladder.map((_, i) => '<i class="' + (i < hist.length ? (hist[i] === 'skip' ? 'skip' : hist[i] === 'win' ? 'on' : 'miss') : '') + '"></i>').join('')
   const len = ladder[Math.min(step, ladder.length - 1)]
+  $('ticks').innerHTML = ladder.map((t, i) => '<i class="tick ' + (i < hist.length ? (hist[i] === 'skip' ? 'skip' : hist[i] === 'win' ? 'on' : 'miss') : (i === step && !done ? 'cur' : '')) + '" style="left:' + (pos(t) * 100).toFixed(2) + '%"></i>').join('')
+  $('trOpen').style.width = (pos(done ? ladder[ladder.length - 1] : len) * 100) + '%'
+  $('trLen').textContent = (done ? 30 : len) + ' s'
+  $('trMax').textContent = ladder[ladder.length - 1] + ' s'
+  setHead(0)
   const ci = $('clipInfo'); ci.textContent = len + ' s'
   const sm = document.createElement('small')
   sm.textContent = done ? 'Round over' : 'Attempt ' + (step + 1) + ' of ' + ladder.length
   ci.append(sm)
-  $('skip').textContent = step < ladder.length - 1 ? 'Skip (+' + +(ladder[step + 1] - ladder[step]).toFixed(1) + ' s)' : 'Give up'
+  $('skip').textContent = step < ladder.length - 1 ? 'Skip (+' + +(ladder[step + 1] - ladder[step]).toFixed(1) + ' s)' : 'Skip'
 }
 
 // ---------- audio ----------
 const PLAY = '<path d="M6 4l14 8-14 8z"/>', STOP = '<rect x="6" y="6" width="12" height="12" rx="2"/>'
 const icon = playing => { $('playIcon').innerHTML = playing ? STOP : PLAY; $('playIcon').classList.toggle('pi', !playing) }
-function stop() { clearTimeout(stopT); try { au.pause() } catch {} icon(false) }
+// timeline: square-root scale so the 0.1 s step is visible next to 16 s
+const pos = t => Math.min(1, Math.sqrt(Math.max(0, t) / ladder[ladder.length - 1]))
+let raf = 0, clipLen = 0
+function setHead(t) {
+  const x = done && t > ladder[ladder.length - 1] ? 1 : pos(t)
+  $('trHead').style.left = (x * 100) + '%'
+  $('trFill').style.width = (x * 100) + '%'
+  $('trNow').textContent = t.toFixed(2) + ' s'
+}
+function tick() {
+  setHead(Math.min(clipLen, Math.max(0, au.currentTime - offset)))
+  raf = requestAnimationFrame(tick)
+}
+function stop() { clearTimeout(stopT); cancelAnimationFrame(raf); try { au.pause() } catch {} icon(false); if (ladder.length) setHead(0) }
 function playClip(sec) {
   stop()
   const go = () => {
     au.currentTime = offset
     const p = au.play()
     icon(true)
-    const arm = () => { au.removeEventListener('playing', arm); stopT = setTimeout(stop, sec * 1000) }
+    clipLen = sec
+    const arm = () => { au.removeEventListener('playing', arm); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); stopT = setTimeout(stop, sec * 1000) }
     au.addEventListener('playing', arm)
     if (p && p.catch) p.catch(() => icon(false))
   }
@@ -504,7 +530,7 @@ function advance(kind, text) {
   hist.push(kind)
   addGuess(text, kind === 'skip' ? '' : kind)
   if (hist.length >= ladder.length) return finish(false)
-  step++; render(); $('guess').value = ''; hideSugs()
+  step++; render(); $('guess').value = ''; chosen = null; updGuessBtn(); hideSugs()
 }
 function submitGuess(p) {
   if (done) return
@@ -515,9 +541,10 @@ function submitGuess(p) {
   const same = p && norm(p.artist) === norm(cur.artist)
   advance(same ? 'part' : 'miss', (p ? p.title + ' – ' + p.artist : val) + (same ? ' (right artist)' : ''))
 }
-$('submit').onclick = () => submitGuess(sugIdx >= 0 ? sugList[sugIdx] : null)
+$('submit').onclick = () => { if (sugIdx >= 0) choose(sugList[sugIdx]); submitGuess(chosen) }
 $('skip').onclick = () => { if (!done) advance('skip', 'Skipped') }
-function finish(win) {
+$('giveup').onclick = () => { if (done) return; addGuess('Gave up', 'miss'); hist.push('miss'); finish(false, 'Gave up') }
+function finish(win, why) {
   done = true; stop()
   stats.played++
   if (win) { stats.won++; stats.streak++; stats.best = Math.max(stats.best, stats.streak) } else stats.streak = 0
@@ -525,7 +552,7 @@ function finish(win) {
   $('guessArea').classList.add('hide'); $('result').classList.remove('hide')
   const v = $('verdict')
   v.className = win ? 'win' : 'lose'
-  v.textContent = win ? (hist.length === 1 ? 'First try, ' + ladder[0] + ' s' : 'Got it in ' + hist.length + ' tries') : 'Out of tries'
+  v.textContent = win ? (hist.length === 1 ? 'First try, ' + ladder[0] + ' s' : 'Got it in ' + hist.length + ' tries') : (why || 'Out of tries')
   $('cover').src = cur.cover || ''
   $('rTitle').textContent = cur.full
   $('rArtist').textContent = cur.artist
@@ -538,7 +565,11 @@ $('resetStats').onclick = () => { stats = { played: 0, won: 0, streak: 0, best: 
 
 // ---------- autocomplete ----------
 function hideSugs() { $('sugs').style.display = 'none'; sugIdx = -1; sugList = [] }
+// picking a suggestion only fills the box; Guess (or Enter) submits it
+function updGuessBtn() { $('submit').disabled = !$('guess').value.trim(); $('submit').textContent = chosen ? 'Guess this song' : 'Guess' }
+function choose(t) { chosen = t; $('guess').value = t.title + ' – ' + t.artist; hideSugs(); updGuessBtn(); $('guess').focus({ preventScroll: true }) }
 $('guess').oninput = () => {
+  chosen = null; updGuessBtn()
   const q = norm($('guess').value)
   if (!q) return hideSugs()
   sugList = pool.filter(t => norm(t.title).includes(q) || norm(t.artist).includes(q))
@@ -549,7 +580,7 @@ $('guess').oninput = () => {
     const d = document.createElement('div'); d.setAttribute('role', 'option')
     d.append(t.title + ' ')
     const sm = document.createElement('small'); sm.textContent = '– ' + t.artist; d.append(sm)
-    d.onmousedown = e => { e.preventDefault(); submitGuess(t); hideSugs() }
+    d.onmousedown = e => { e.preventDefault(); choose(t) }
     box.append(d)
   })
   box.style.display = sugList.length ? 'block' : 'none'
@@ -562,7 +593,10 @@ $('guess').onkeydown = e => {
     ;[...items].forEach((x, i) => x.classList.toggle('hi', i === sugIdx))
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    submitGuess(sugIdx >= 0 ? sugList[sugIdx] : (sugList.length === 1 ? sugList[0] : null)); hideSugs()
+    if (sugIdx >= 0) choose(sugList[sugIdx])
+    else if (chosen) submitGuess(chosen)
+    else if (sugList.length === 1) choose(sugList[0])
+    else { submitGuess(null); hideSugs() }
   } else if (e.key === 'Escape') hideSugs()
 }
 $('guess').onblur = () => setTimeout(hideSugs, 150)
