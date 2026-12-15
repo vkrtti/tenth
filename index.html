@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215034119'
+const BUILD = '20261215034230'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -582,7 +582,8 @@ async function limit(jobs, n) {
 const MAX = 2500, PER_Q = 4, catCache = new Map()
 // every category keeps only its best-known half (min 60 songs): the long tail is songs almost nobody knows
 const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .6 * (rank / 1e6) + .4 * Math.min(hits, 6) / 6 }
-const keepHalf = list => list.slice().sort((a, b) => fame(b) - fame(a)).slice(0, Math.max(Math.min(60, list.length), Math.ceil(list.length * .5)))
+// Finnish categories keep their full list: Finnish hits are easier for this audience, so every band reaches twice as deep
+const keepHalf = (list, full) => { const l = list.slice().sort((a, b) => fame(b) - fame(a)); return full ? l : l.slice(0, Math.max(Math.min(60, l.length), Math.ceil(l.length * .5))) }
 // Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
 // artist (many sing in English), or an artist with 2+ Finnish-looking songs in the same category
 const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon oot yö sydän rakkaus minä sinä olen tänään taas aina kaikki tule tulee mitä miksi missä kanssa niin vaan tai kuin pois enää koska kotiin ilta kesä talvi kaupunki vielä vain kaks yks mut sut mua sua meille elämä maailma päivä nainen mies tyttö poika suomi helsinki oulu tampere turku ole oli olla jos kuka tää tuu nää mut älä anna ota sinne täällä siellä kaunis pieni iso uusi vanha hyvä paha yksin kaksin mulle sulle mun sun meidän teidän heidän joka tämä tuo nyt sitten vielä'.split(' '))
@@ -610,7 +611,7 @@ let diag = {}
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
   const hit = cGet(i)
-  if (hit && hit.length) { const h = keepHalf(CATS[i][3] === 'fi' ? fiOnly(hit) : hit); catCache.set(i, h); return h }
+  if (hit && hit.length) { const fi = CATS[i][3] === 'fi', h = keepHalf(fi ? fiOnly(hit) : hit, fi); catCache.set(i, h); return h }
   const [name, qs, chart] = CATS[i]
   say('Loading ' + name + '…')
   const found = await limit(qs.map(q => () => dz('search/playlist?q=' + encodeURIComponent(q) + '&limit=' + (PER_Q + 3))), 4)
@@ -626,7 +627,7 @@ async function catTracks(i, say) {
   const score = t => (hits.get(key(t)) || 1) * 1e6 + (t.rank || 0)
   let out = clean(raw.sort((a, b) => score(b) - score(a)), score)
   if (CATS[i][3] === 'fi') out = fiOnly(out)
-  out = keepHalf(out).slice(0, MAX)
+  out = keepHalf(out, CATS[i][3] === 'fi').slice(0, MAX)
   if (out.length) { catCache.set(i, out); cPut(i, out) }
   return out
 }
