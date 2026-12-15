@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215224311'
+const BUILD = '20261215224514'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1034,6 +1034,14 @@ async function pickFor(d, say) {
   // the last two rounds' categories go to the back, so one category doesn't take over a game
   order = order.filter(c => !recentC.includes(c)).concat(order.filter(c => recentC.includes(c)))
   for (const c of order) { const list = await catTracks(c, say || (() => {})), band = bandOf(list, d, c); if (band.length >= 8) return { d, c, list, band } }
+  // no category has enough songs at exactly this level: take the songs closest to it from the level's first category
+  for (const c of order) {
+    const list = await catTracks(c, say || (() => {})); if (list.length < 8) continue
+    const [lo, hi] = RBAND[d], dist = t => { const r = effRank(t); return r < lo ? lo - r : r >= hi ? r - hi : 0 }
+    let l = mode === 'endless' ? list.filter(t => englishOk(t, c, d)) : list
+    if (l.length < 8) continue
+    return { d, c, list, band: l.slice().sort((x, y) => dist(x) - dist(y)).slice(0, 30) }
+  }
   if (d !== 'easy') return pickFor('easy', say)
   throw new Error('No songs loaded. Try again in a few seconds.')
 }
