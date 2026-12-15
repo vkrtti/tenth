@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215212707'
+const BUILD = '20261215213323'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c7-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c8-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -923,6 +923,9 @@ const englishOk = (t, cat, d) => {
 }
 const englishText = t => {
   if (NON_EN_ARTISTS.has(norm(t.artist))) return false
+  // a featured French or Spanish rapper means the song isn't English either: "Jolie (feat. Ninho)"
+  const fm = /[\(\[](?:feat\.?|ft\.?|with) ([^\)\]]+)/i.exec(t.title || '')
+  if (fm && fm[1].split(/,|&| and | x /i).some(n => NON_EN_ARTISTS.has(norm(n)))) return false
   const l0 = (t.title || '').toLowerCase()
   // é/à only inside English loanwords: Beyoncé, café, déjà vu, Pokémon
   const l = l0.replace(/beyoncé|café|déjà|pokémon|résumé|cliché|fiancée?|touché|naïve|josé|piña colada|señorita/g, m => m.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
@@ -1121,7 +1124,7 @@ async function tieredRound() {
 }
 // Deezer album genres that fit a category (85 Alternative, 106 Electro, 113 Dance, 116 Rap/Hip Hop, 152 Rock, 165 R&B, 464 Metal)
 const GENRES = { 2: [152, 85, 464], 3: [152, 85, 464], 4: [464, 152, 85], 5: [116, 165], 7: [116, 165], 14: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113], 24: [116], 25: [152, 85, 464], 26: [464, 152, 85] }
-const REISSUE = /remaster|anniversary|deluxe|expanded|legacy|edition|reissue|collection|best of|greatest|hits|essential|anthology|\bgold\b|platinum|live\b/i
+const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re-?recorded|greatest hits|best of|the essential|anthology|the collection/i
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
@@ -1133,7 +1136,7 @@ async function checkSong(t, tr) {
   }
   if (GENRES[t.c] && al.id) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
-    if (g.length && !g.some(x => GENRES[t.c].includes(x))) return 'genre'
+    if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
   }
   // run and Unlimited: the most popular version of the song decides its level (Easy songs never land in Impossible)
   if (mode !== 'cats' && RBAND[curDiff]) {
