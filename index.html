@@ -269,7 +269,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
       <div id="inputArea">
       <div class="ac">
         <label for="guess" class="hide">Song title</label>
-        <input id="guess" autocomplete="off" placeholder="Type a title or artist" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugs">
+        <input id="guess" autocomplete="off" placeholder="Song or artist · end with a space for an exact word" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugs">
         <div id="sugs" role="listbox" aria-label="Matching songs"></div>
       </div>
       <div class="acts">
@@ -394,7 +394,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215035929'
+const BUILD = '20261215040657'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1067,18 +1067,25 @@ function updGuessBtn() { $('submit').disabled = !$('guess').value.trim(); $('sub
 function choose(t) { chosen = t; $('guess').value = t.title + ' – ' + t.artist; hideSugs(); updGuessBtn(); $('guess').focus({ preventScroll: true }) }
 $('guess').oninput = () => {
   chosen = null; updGuessBtn()
-  const q = norm($('guess').value)
-  if (!q) return hideSugs()
-  // rank: exact title, title starts with it, word in title, artist match; shorter titles first
-  const c = q.replace(/ /g, '')
-  const rank = t => { const n = norm(t.title), K = vs(t.title); return n === q || K.includes(c) ? 0 : n.startsWith(q) || K.some(k => k.startsWith(c)) ? 1 : n.includes(' ' + q) ? 2 : has(t.title, c) ? 3 : 4 }
-  // short searches match from the start of a word only, so "rnb" doesn't hit "BurnBridges"
-  const words = x => vs(x).concat(norm(x).split(' '), norm(x, 'n').split(' '))
-  const short = c.length < 4
-  const hit = x => short ? words(x).some(w => w.startsWith(c)) : has(x, c)
   // the playing song is also found by its featured artists (Deezer lists them only in the full track record)
   const featOf = t => t === cur && !done ? (cur.feat || []) : []
-  sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || (!short && has(t.title + ' ' + t.artist, c)))
+  const raw = $('guess').value, q = norm(raw)
+  if (!q) return hideSugs()
+  // a trailing space means "this exact word": "him " finds the band HIM, not "Himmeli"
+  const exact = /\s$/.test(raw)
+  const c = q.replace(/ /g, '')
+  // words of the full text, brackets included, so "(feat. Bee)" counts
+  const rawWords = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').split(/[^a-z0-9]+/).filter(Boolean)
+  const wordsOf = x => norm(x).split(' ').concat(norm(x, 'n').split(' '), rawWords(x))
+  const artistIs = t => vs(t.artist).includes(c) || featOf(t).some(f => vs(f).includes(c))
+  // rank: exact artist or title first, then title starts with it, word in title, other matches; shorter titles first
+  const rank = t => { const n = norm(t.title), K = vs(t.title); return artistIs(t) || n === q || K.includes(c) ? 0 : n.startsWith(q) || K.some(k => k.startsWith(c)) ? 1 : n.includes(' ' + q) ? 2 : has(t.title, c) ? 3 : 4 }
+  // short searches match from the start of a word only, so "rnb" doesn't hit "BurnBridges"
+  const words = x => vs(x).concat(norm(x).split(' '), norm(x, 'n').split(' '), rawWords(x))
+  const short = c.length < 4
+  const qWords = q.split(' ')
+  const hit = x => exact ? (vs(x).includes(c) || qWords.every(w => wordsOf(x).includes(w))) : short ? words(x).some(w => w.startsWith(c)) : has(x, c)
+  sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || (!short && !exact && has(t.title + ' ' + t.artist, c)))
     .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2])
   sugIdx = -1
   const box = $('sugs'); box.innerHTML = ''
