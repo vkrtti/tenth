@@ -54,6 +54,11 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .split em{font-style:normal;display:flex;align-items:center;padding:0 16px;background:var(--acc2);font-size:18px}
 .split:hover em{background:#3be477}
 .split:disabled{opacity:.6;cursor:wait}
+.diffs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.diffs button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim)}
+.diffs button:hover{color:var(--ink)}
+.diffs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.dnote{font-size:14px;color:var(--dim);margin:0 0 22px!important;min-height:22px}
 .ghost{display:inline-block;margin:12px 0 0 18px;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.35)}
 .art{position:relative;aspect-ratio:1/1;max-height:460px;justify-self:center;width:100%}
 .art svg{width:100%;height:100%;overflow:visible}
@@ -68,9 +73,17 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <svg class="doodle" style="left:30%;bottom:4%;width:70px" viewBox="0 0 80 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 30c10-20 18-20 22 0s14 6 18-8 12-14 18 4M60 20l6 8 6-10"/></svg>
   <div>
     <h1>One tenth of a second</h1>
-    <p>That's all you hear at first. Name the song, or skip to hear a little more. Unlimited rounds across 55 categories.</p>
-    <button class="split" id="random"><span>Play random category</span><em aria-hidden="true">›</em></button>
-    <a class="ghost" href="#pick">Choose categories</a>
+    <p>That's all you hear at first. Name the song, or skip to hear a little more. Play endless rounds by difficulty, or a 5-round game from 55 categories.</p>
+    <div class="diffs" id="diffs" role="group" aria-label="Difficulty">
+      <button data-d="easy" aria-pressed="false">Easy</button>
+      <button data-d="medium" aria-pressed="true">Medium</button>
+      <button data-d="hard" aria-pressed="false">Hard</button>
+      <button data-d="expert" aria-pressed="false">Expert</button>
+      <button data-d="impossible" aria-pressed="false">Impossible</button>
+    </div>
+    <p class="dnote" id="diffNote"></p>
+    <button class="split" id="playUnl"><span>Play unlimited</span><em aria-hidden="true">›</em></button>
+    <a class="ghost" href="#pick">Or play 5 rounds by category</a>
     <div id="msg" role="status"></div>
   </div>
   <div class="art" aria-hidden="true">
@@ -96,7 +109,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </section>
 
 <style>
-.game{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,0.031);overflow:hidden;margin:10px 0 40px}
+.game{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,0.031);position:relative;z-index:2;margin:10px 0 40px}
 .game>div{padding:30px}
 .game>div+div{border-left:1px solid var(--line)}
 .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
@@ -117,6 +130,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .times{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:10px}
 .times b{color:var(--ink);font-weight:600}
 .pool{font-size:13px;color:var(--dim)}
+.run{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.run b{color:var(--acc)}
 .pool a{color:var(--ink)}
 .play h2{font-weight:600;font-size:20px;margin:0 0 14px}
 .guesses{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
@@ -149,7 +164,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .ac{position:relative}
 #guess{width:100%;font-size:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--deep);min-height:52px}
 #guess::placeholder{color:#7a7474}
-#sugs{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--deep);border:1px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;display:none;box-shadow:0 20px 40px -10px #000}
+#sugs{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#1f1a1a;border:1px solid rgba(255,255,255,.16);border-radius:12px;max-height:min(360px,60vh);overflow:auto;display:none;box-shadow:0 24px 48px -12px #000}
 #sugs div{padding:10px 16px;cursor:pointer;font-size:15px}
 #sugs div small{color:var(--dim)}
 #sugs div.hi,#sugs div:hover{background:rgba(255,255,255,.08)}
@@ -170,10 +185,11 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </style>
 <section class="game hide" id="game">
   <div class="stage">
+    <div class="run tnum" id="runInfo"></div>
     <button id="playBtn" aria-label="Play clip"><i><svg class="pi" id="playIcon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></i></button>
     <div class="len tnum" id="clipInfo">0.1 s<small>Attempt 1 of 7</small></div>
     <div class="track" aria-hidden="true"><div class="rail" id="rail"><div class="open" id="trOpen"></div><div class="fill" id="trFill"></div><div id="ticks"></div><div class="head" id="trHead"></div></div><div class="times tnum"><span><b id="trNow">0.00 s</b> / <span id="trLen">0.1 s</span></span><span id="trMax">16 s</span></div></div>
-    <div class="pool"><span id="poolInfo"></span> · <a href="#" id="change">Change categories</a></div>
+    <div class="pool"><span id="poolInfo"></span> · <a href="#" id="change">End game</a></div>
   </div>
   <div class="play">
     <div id="result" class="hide" style="margin-bottom:18px">
@@ -206,6 +222,47 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </section>
 
 <style>
+.summary{display:block;padding:34px 30px}
+.game.summary>div{padding:0}.game.summary>div+div{border-left:0}
+.game.summary>.sum-stats{border:1px solid var(--line)}
+.sum-head{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.sum-head h2{font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px}
+.sum-head p{margin:0;color:var(--dim)}
+.sum-pts{text-align:right}
+.sum-pts b{display:block;font-weight:800;font-size:56px;line-height:1;color:var(--acc)}
+.sum-pts span{font-size:13px;color:var(--dim)}
+.sum-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;margin-bottom:22px}
+.sum-stats div{padding:14px 18px}.sum-stats div+div{border-left:1px solid var(--line)}
+.sum-stats b{display:block;font-weight:800;font-size:22px}.sum-stats span{font-size:13px;color:var(--dim)}
+.sum-list{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px;max-height:460px;overflow:auto}
+.sum-list li{display:flex;align-items:center;gap:14px;padding:8px 14px 8px 8px;border-radius:12px;background:rgba(255,255,255,.04);animation:land .35s ease-out backwards}
+.sum-list img{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;background:var(--deep)}
+.sum-list .s{flex:1;min-width:0}.sum-list .s b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum-list .s span{font-size:13px;color:var(--dim)}
+.sum-list .pts{font-weight:800;font-size:18px}.sum-list .win .pts{color:var(--acc)}.sum-list .lose .pts{color:var(--bad)}
+.sum-list li::before{content:"";width:4px;align-self:stretch;border-radius:2px;background:var(--bad);margin-right:-4px}
+.sum-list li.win::before{background:var(--acc)}
+.sum-acts{display:flex;gap:10px;flex-wrap:wrap}.sum-acts .btn{flex:1}
+@media(max-width:600px){.summary{padding:24px 18px}.sum-pts{text-align:left}.sum-stats{grid-template-columns:1fr}.sum-stats div+div{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<section class="game summary hide" id="summary" aria-live="polite">
+  <div class="sum-head">
+    <div><h2 id="sumTitle"></h2><p id="sumSub"></p></div>
+    <div class="sum-pts tnum"><b id="sumPts">0</b><span id="sumMax">points</span></div>
+  </div>
+  <div class="sum-stats tnum">
+    <div><b id="sumAvg">–</b><span>Average tries when right</span></div>
+    <div><b id="sumFast">–</b><span>Shortest clip you named</span></div>
+    <div><b id="sumBest">–</b><span id="sumBestL">Best score</span></div>
+  </div>
+  <ol class="sum-list" id="sumList"></ol>
+  <div class="sum-acts">
+    <button class="btn" id="sumBack">Change categories</button>
+    <button class="btn pri" id="sumAgain">Play 5 more</button>
+  </div>
+</section>
+
+<style>
 .panel{border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,0.031);overflow:hidden;margin-bottom:40px;scroll-margin-top:20px}
 .panel h2{font-weight:600;font-size:26px;margin:0;padding:26px 28px 4px}
 .panel>p{margin:0;padding:0 28px 20px;color:var(--dim);font-size:15px}
@@ -231,7 +288,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </style>
 <section class="panel" id="pick">
   <h2>Choose categories</h2>
-  <p>Pick one, or several to mix them. Each category draws its songs from Deezer's most popular playlists.</p>
+  <p>Pick one, or several to mix them, and play a 5-round game. Each category draws its songs from Deezer's most popular playlists.</p>
   <div id="groups"></div>
   <div class="foot">
     <div><label>Clip lengths</label><div class="seg" id="ladderSeg">
@@ -244,7 +301,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
       <button data-v="rand" aria-pressed="false">Random point</button>
     </div></div>
     <div class="go">
-      <button class="split" id="load"><span>Play selected</span><em aria-hidden="true">›</em></button>
+      <button class="split" id="load"><span>Play 5 rounds</span><em aria-hidden="true">›</em></button>
       <span id="pickHint">Nothing selected yet</span>
     </div>
   </div>
@@ -266,7 +323,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <div><b id="sStreak">0</b><span>Streak</span></div>
   <div><b id="sBest">0</b><span>Best streak</span></div>
 </section>
-<div class="sfoot"><span>Audio: 30-second previews from Deezer. Stats stay in this browser.</span><button id="resetStats">Reset stats</button></div>
+<div class="sfoot"><span>Audio: 30-second previews from Deezer. Stats and song lists stay in this browser.</span><button id="resetStats">Reset stats</button></div>
 </main>
 
 <audio id="au" preload="auto"></audio>
@@ -277,6 +334,9 @@ const $ = id => document.getElementById(id)
 const au = $('au')
 let pool = [], order = [], cur = null, step = 0, ladder = [], hist = [], done = false, offset = 0, stopT = null, sugIdx = -1, sugList = []
 let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
+// game modes: 'cats' = 5-round game from picked categories, 'unl' = endless run by difficulty
+let mode = 'cats', diffKey = 'medium', run = { rounds: [] }, playStart = '0'
+const ROUNDS = 5
 
 // ---------- stats ----------
 const loadS = () => { try { return JSON.parse(localStorage.getItem('sg-stats')) || {} } catch { return {} } }
@@ -320,16 +380,27 @@ const norm = s => (s || '').toLowerCase()
   .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim()
 const key = t => norm(t.title_short || t.title) + '|' + norm(t.artist && t.artist.name)
 
-const clean = arr => {
+const cover = (m, px) => m ? 'https://cdn-images.dzcdn.net/images/cover/' + m + '/' + px + 'x' + px + '-000000-80-0-0.jpg' : ''
+const mk = (id, title, full, artist, m, sc, p) => ({ id, title, full, artist, m, sc, p, cover: cover(m, 500), thumb: cover(m, 120), link: 'https://www.deezer.com/track/' + id })
+const clean = (arr, score) => {
   const seen = new Set(), out = []
   for (const t of arr || []) {
     if (!t || !t.preview || t.readable === false) continue
     const k = key(t)
     if (seen.has(k)) continue
     seen.add(k)
-    out.push({ id: t.id, p: t.preview, title: t.title_short || t.title, full: t.title, artist: t.artist ? t.artist.name : '', cover: t.album ? (t.album.cover_big || t.album.cover_medium) : '', link: t.link })
+    out.push(mk(t.id, t.title_short || t.title, t.title, t.artist ? t.artist.name : '', t.md5_image || (t.album && t.album.md5_image) || '', score ? score(t) : 0, t.preview))
   }
   return out
+}
+// song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
+const CKEY = 'tenth-c3-', CAGE = 3 * 864e5
+const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5])) } catch {} return null }
+const cPut = (i, list) => {
+  const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc]) })
+  try { localStorage.setItem(CKEY + i, v) } catch {
+    try { Object.keys(localStorage).filter(k => k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(CKEY + i, v) } catch {}
+  }
 }
 
 // ---------- 50 categories: [name, Deezer playlist searches, add chart?] ----------
@@ -431,6 +502,8 @@ const MAX = 2500, PER_Q = 4, catCache = new Map()
 let diag = {}
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
+  const hit = cGet(i)
+  if (hit && hit.length) { catCache.set(i, hit); return hit }
   const [name, qs, chart] = CATS[i]
   say('Loading ' + name + '…')
   const found = await limit(qs.map(q => () => dz('search/playlist?q=' + encodeURIComponent(q) + '&limit=' + (PER_Q + 3))), 4)
@@ -444,45 +517,136 @@ async function catTracks(i, say) {
   const hits = new Map()
   for (const t of raw) hits.set(key(t), (hits.get(key(t)) || 0) + 1)
   const score = t => (hits.get(key(t)) || 1) * 1e6 + (t.rank || 0)
-  const out = clean(raw.sort((a, b) => score(b) - score(a))).slice(0, MAX)
-  if (out.length) catCache.set(i, out)
+  const out = clean(raw.sort((a, b) => score(b) - score(a)), score).slice(0, MAX)
+  if (out.length) { catCache.set(i, out); cPut(i, out) }
   return out
 }
 
-async function start() {
-  const msg = $('msg'), btns = [$('load'), $('random')]
+// ---------- difficulties for unlimited mode ----------
+// cats = big-mix categories that feed the pool, top = how many of the most recognizable songs to keep
+const BIG = [50, 51, 52, 53, 54]
+const DIFFS = {
+  easy:       { name: 'Easy',       cats: [50, 52, 0], top: 700,  ladder: [0.5, 1, 2, 4, 8, 16],      start: '0',    note: 'The ~700 biggest hits · 0.5 s → 16 s · 6 tries' },
+  medium:     { name: 'Medium',     cats: [50, 51, 52], top: 2000, ladder: [0.1, 0.5, 1, 2, 4, 8, 16], start: '0',    note: '~2,000 hits · 0.1 s → 16 s · 7 tries' },
+  hard:       { name: 'Hard',       cats: BIG, top: 4000,      ladder: [0.1, 0.5, 1, 2, 4],          start: '0',    note: '~4,000 songs from every big mix · 0.1 s → 4 s · 5 tries' },
+  expert:     { name: 'Expert',     cats: BIG, top: 1e9,       ladder: [0.1, 0.3, 0.6, 1, 2],        start: 'rand', note: 'Every big-mix song · 0.1 s → 2 s · random start point' },
+  impossible: { name: 'Impossible', cats: BIG, top: 1e9,       ladder: [0.1, 0.2, 0.4, 0.7, 1],      start: 'rand', note: 'Every big-mix song · 0.1 s → 1 s · random start point' }
+}
+const showDiff = () => {
+  document.querySelectorAll('#diffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === diffKey))
+  $('diffNote').textContent = DIFFS[diffKey].note
+}
+$('diffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; diffKey = b.dataset.d; showDiff() }
+showDiff()
+
+const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best')) || {} } catch { return {} } }
+const bestPut = o => { try { localStorage.setItem('tenth-best', JSON.stringify(o)) } catch {} }
+
+async function start(cfg) {
+  const msg = $('msg'), btns = [$('load'), $('playUnl')]
   const say = m => { msg.className = ''; msg.textContent = m; $('pickHint').textContent = m }
   btns.forEach(b => b.disabled = true)
   try {
     diag = {}
     let all = []
-    for (const i of pick) all = all.concat(await catTracks(i, say))
+    for (const [k, i] of cfg.cats.entries()) all = all.concat(await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))))
+    // merge, de-duplicate, most recognizable first
     const seen = new Set()
-    pool = all.filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) })
+    pool = all.sort((x, y) => y.sc - x.sc).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
-    ladder = ladderV.split(',').map(Number)
+    mode = cfg.mode; ladder = cfg.ladder; playStart = cfg.start
+    run = { rounds: [], label: cfg.label }
     order = []
-    $('poolInfo').textContent = pool.length + ' songs · ' + [...pick].map(i => CATS[i][0]).join(', ')
+    $('poolInfo').textContent = pool.length + ' songs · ' + cfg.label
+    $('change').textContent = mode === 'unl' ? 'End run' : 'End game'
     msg.textContent = ''; updHint()
-    $('home').classList.add('hide'); $('game').classList.remove('hide')
-    scrollTo({ top: 0 })
+    view('game')
     newRound()
   } catch (e) {
     msg.className = 'err'; msg.textContent = e.message; $('pickHint').textContent = e.message
   } finally { btns.forEach(b => b.disabled = false) }
 }
-$('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } start() }
-$('random').onclick = () => { pick.clear(); pick.add(Math.floor(Math.random() * CATS.length)); syncChips(); start() }
-$('change').onclick = e => { e.preventDefault(); stop(); $('game').classList.add('hide'); $('home').classList.remove('hide'); $('pick').scrollIntoView() }
+const startCats = () => start({ mode: 'cats', cats: [...pick], ladder: ladderV.split(',').map(Number), start: startV, label: [...pick].map(i => CATS[i][0]).join(', ') })
+const startUnl = () => { const d = DIFFS[diffKey]; start({ mode: 'unl', cats: d.cats, top: d.top, ladder: d.ladder, start: d.start, label: 'Unlimited · ' + d.name }) }
+$('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } startCats() }
+$('playUnl').onclick = startUnl
+
+function view(v) {
+  stop()
+  $('home').classList.toggle('hide', v !== 'home')
+  $('game').classList.toggle('hide', v !== 'game')
+  $('summary').classList.toggle('hide', v !== 'summary')
+  scrollTo({ top: 0 })
+}
+$('change').onclick = e => { e.preventDefault(); run.rounds.length ? showSummary() : (view('home'), $('pick').scrollIntoView()) }
+
+function runLine() {
+  const pts = run.rounds.reduce((a, r) => a + r.pts, 0)
+  const ri = $('runInfo'); ri.textContent = ''
+  ri.append(mode === 'unl' ? 'Round ' + (run.rounds.length + (done ? 0 : 1)) + ' · ' : 'Round ' + Math.min(ROUNDS, run.rounds.length + (done ? 0 : 1)) + ' of ' + ROUNDS + ' · ')
+  const b = document.createElement('b'); b.textContent = pts + ' pts'; ri.append(b)
+}
+
+// ---------- summary ----------
+function showSummary() {
+  const R = run.rounds, n = R.length, won = R.filter(r => r.win)
+  const pts = R.reduce((a, r) => a + r.pts, 0)
+  $('sumTitle').textContent = n ? won.length + ' of ' + n + ' correct' : 'No rounds played'
+  const pct = n ? won.length / n : 0
+  $('sumSub').textContent = run.label + ' · ' + (pct === 1 ? 'Perfect game.' : pct >= .6 ? 'Strong ears.' : pct > 0 ? 'Some got away.' : 'Tough round. Try an easier mix.')
+  $('sumMax').textContent = 'points of ' + n * 100
+  $('sumAvg').textContent = won.length ? (won.reduce((a, r) => a + r.tries, 0) / won.length).toFixed(1) : '–'
+  $('sumFast').textContent = won.length ? Math.min(...won.map(r => r.len)) + ' s' : '–'
+  if (mode === 'unl') {
+    const best = bestGet(), prev = best[diffKey] || 0
+    if (pts > prev) { best[diffKey] = pts; bestPut(best) }
+    $('sumBest').textContent = Math.max(pts, prev) + ' pts'
+    $('sumBestL').textContent = 'Best ' + DIFFS[diffKey].name + ' run' + (pts > prev && n ? ' (new)' : '')
+    $('sumBack').textContent = 'Change difficulty'; $('sumAgain').textContent = 'New ' + DIFFS[diffKey].name + ' run'
+  } else {
+    $('sumBest').textContent = R.length ? Math.max(...R.map(r => r.pts)) + ' pts' : '–'
+    $('sumBestL').textContent = 'Best round'
+    $('sumBack').textContent = 'Change categories'; $('sumAgain').textContent = 'Play 5 more'
+  }
+  $('sumList').innerHTML = ''
+  R.forEach((r, i) => {
+    const li = document.createElement('li'); li.className = r.win ? 'win' : 'lose'; li.style.animationDelay = (i * 70) + 'ms'
+    const img = document.createElement('img'); img.src = r.t.thumb || ''; img.alt = ''
+    const d = document.createElement('div'); d.className = 's'
+    const b = document.createElement('b'); b.textContent = r.t.full + ' – ' + r.t.artist
+    const sp = document.createElement('span'); sp.textContent = r.win ? (r.tries === 1 ? 'First try' : 'Try ' + r.tries) + ' · ' + r.len + ' s' : (r.gave ? 'Gave up' : 'Missed')
+    d.append(b, sp)
+    const pt = document.createElement('span'); pt.className = 'pts tnum'; pt.textContent = '+' + r.pts
+    li.append(img, d, pt); $('sumList').append(li)
+  })
+  view('summary')
+  // count the score up once
+  const el = $('sumPts'), t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700
+  const stepUp = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1; el.textContent = Math.round(pts * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(stepUp) }
+  requestAnimationFrame(stepUp)
+}
+$('sumAgain').onclick = () => {
+  if (mode === 'unl') return startUnl()
+  run = { rounds: [], label: run.label }; order = order.length ? order : []; view('game'); newRound()
+}
+$('sumBack').onclick = () => { view('home'); if (mode === 'cats') $('pick').scrollIntoView() }
 
 // ---------- round ----------
-function newRound() {
+async function newRound() {
   stop()
   if (!order.length) order = pool.map((_, i) => i).sort(() => Math.random() - .5)
   cur = pool[order.pop()]
   step = 0; hist = []; done = false
-  offset = startV === 'rand' ? Math.random() * 12 : 0
-  cur.retried = false
+  offset = playStart === 'rand' ? Math.random() * 12 : 0
+  cur.retried = !cur.p
+  au.removeAttribute('src')
+  $('playBtn').disabled = true
+  runLine()
+  const me = cur
+  if (!cur.p) { try { const t = await dz('track/' + cur.id); cur.p = t.preview } catch {} }
+  if (me !== cur) return
+  if (!cur.p) { $('poolInfo').textContent = 'That song has no preview. Next song…'; return setTimeout(newRound, 600) }
+  $('playBtn').disabled = false
   au.src = cur.p
   au.load()
   $('guesses').innerHTML = ladder.map((_, i) => '<li class="slot"><span class="n">' + (i + 1) + '</span><span class="t"></span></li>').join('')
@@ -581,6 +745,10 @@ $('skip').onclick = () => { if (!done) advance('skip', 'Skipped') }
 $('giveup').onclick = () => { if (done) return; hist.push('miss'); addGuess(hist.length - 1, 'Gave up', 'miss'); finish(false, 'Gave up') }
 function finish(win, why) {
   done = true; stop()
+  const tries = hist.length
+  run.rounds.push({ t: cur, win, tries, len: ladder[tries - 1], gave: why === 'Gave up', pts: win ? Math.round(100 * (ladder.length - tries + 1) / ladder.length) : 0 })
+  runLine()
+  $('next').textContent = mode === 'cats' && run.rounds.length >= ROUNDS ? 'See summary' : 'Next song'
   stats.played++
   if (win) { stats.won++; stats.streak++; stats.best = Math.max(stats.best, stats.streak) } else stats.streak = 0
   saveS(stats); showStats()
@@ -597,7 +765,7 @@ function finish(win, why) {
   if (win) { fx($('playBtn'), 'win'); fx($('hStreak'), 'bump') } else fx($('playBtn'), 'bad')
   $('next').focus({ preventScroll: true })
 }
-$('next').onclick = newRound
+$('next').onclick = () => mode === 'cats' && run.rounds.length >= ROUNDS ? showSummary() : newRound()
 $('resetStats').onclick = () => { stats = { played: 0, won: 0, streak: 0, best: 0 }; saveS(stats); showStats() }
 
 // ---------- autocomplete ----------
