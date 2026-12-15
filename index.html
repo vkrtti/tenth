@@ -71,7 +71,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .ramp li::before{content:counter(r);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--deep);color:var(--dim)}
 .ramp li:last-child::before{background:var(--acc);color:var(--on)}
 .dnote{font-size:14px;color:var(--dim);margin:0 0 22px!important;min-height:22px}
-.cdiff .diffs{margin-bottom:8px}.cdiff .dnote{margin:0!important}
+.cdiff .diffs{margin-bottom:0}.cdiff .dnote{margin:0!important}
 .modes{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 14px}
 .unl{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);max-width:560px}
 .unlh{font-weight:600;color:var(--ink)!important;margin:0 0 10px!important}
@@ -346,7 +346,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
       <button data-d="expert" aria-pressed="false">Expert</button>
       <button data-d="impossible" aria-pressed="false">Impossible</button>
     </div>
-      <p class="dnote" id="catNote"></p></div>
+      <p class="hide" id="catNote"></p></div>
     <div class="go">
       <button class="split" id="load"><span>Play 5 rounds</span><em aria-hidden="true">›</em></button>
       <span id="pickHint">Nothing selected yet</span>
@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215034525'
+const BUILD = '20261215035155'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
