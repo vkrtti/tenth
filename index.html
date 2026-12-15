@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215213323'
+const BUILD = '20261215213858'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -906,7 +906,7 @@ const NON_EN_ARTISTS = new Set(['bad bunny','karol g','j balvin','ozuna','daddy 
   // French and German rap, K-pop groups that sing mostly in Korean
   'la feve','timal','bigflo and oli','bigflo oli','mous k','jungle jack','alpha wann','la mano 19','gazo','werenoi','sdm','zola','hamza','niska','koba lad','leto','heuss lenfoire','naps','tayc','dadju','lacrim','rohff','alonzo','soprano','maes','kaaris','freeze corleone','ziak','luv resval','jrk 19','green montana','tiakola','gims','ninho','plk','vald','nekfeu','lomepal','josman','laylow','djadja dinaz','dinos','sch','jul','pnl','damso','booba','orelsan','aya nakamura','yame','theodora','hatik','franglish','kerchak','mister v','bushido','sido','ufo361','luciano','raf camora','bonez mc','gzuz','shindy','haftbefehl','loredana','nimo','pashanim','sentino','miksu macloud','stray kids','enhypen','ateez','seventeen','tomorrow x together','txt','nct 127','nct dream','nct','exo','twice','itzy','aespa','ive','le sserafim','newjeans','babymonster','nmixx','kiss of life','illit','zerobaseone','riize','boynextdoor','treasure','monsta x','got7','shinee','super junior','big bang','bigbang','red velvet','mamamoo','gidle','i dle','stayc','kep1er','the boyz','p1harmon','xikers','tws','kickflip','meovv','izna','hearts2hearts'])
 // strong words count alone; short ambiguous ones (la, de, y, mi…) need two different ones
-const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah)([^a-z]|$)/
+const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|vida|siempre|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
 const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','non','ja','ei','et','est','mon','der','die','das','mit','eu','me','es'])
 // English songs only. Exceptions: listed super hits, and in electronic categories any non-English
 // track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
@@ -975,6 +975,7 @@ async function start(cfg) {
     msg.textContent = ''; updHint()
     view('game')
     newRound()
+    if (tiered) setTimeout(warm, 1500)
   } catch (e) {
     msg.className = 'err'; msg.textContent = e.message; $('pickHint').textContent = e.message
   } finally { btns.forEach(b => b.disabled = false) }
@@ -988,10 +989,22 @@ function levelFor(n) { return cfgDiff === 'ramp' ? LEVELS[Math.min(n, LEVELS.len
 async function pickFor(d, say) {
   const T = mode === 'endless' ? UTIERS : TIERS, shuf = a => a.slice().sort(() => Math.random() - .5)
   // the level's own categories first, then any other category that has songs at this fame level
-  const order = [...new Set(shuf(T[d]).concat(shuf(Object.values(T).flat())))]
+  let order = [...new Set(shuf(T[d]).concat(shuf(Object.values(T).flat())))]
+  // categories already loaded come first, so a round never waits for a first-time load if it can help it
+  const ready = c => catCache.has(c) || !!localStorage.getItem(CKEY + c)
+  order = order.filter(ready).concat(order.filter(c => !ready(c)))
   for (const c of order) { const list = await catTracks(c, say || (() => {})), band = bandOf(list, d, c); if (band.length >= 8) return { d, c, list, band } }
   if (d !== 'easy') return pickFor('easy', say)
   throw new Error('No songs loaded. Try again in a few seconds.')
+}
+// load the other categories of this game in the background, one at a time
+let warming = false
+async function warm() {
+  if (warming) return; warming = true
+  const T = mode === 'endless' ? UTIERS : TIERS
+  const lv = cfgDiff === 'ramp' || cfgDiff === 'mixed' ? LEVELS : [cfgDiff]
+  for (const c of [...new Set(lv.flatMap(l => T[l]))]) { if (mode === 'cats') break; try { await catTracks(c, () => {}) } catch {} }
+  warming = false
 }
 async function prepPick(say) { return (nextPick = await pickFor(levelFor(run.rounds.length), say)) }
 const startRun = () => start({ mode: 'run', diff: runDiff, cats: BIG, top: 1e9, label: '5-song run · ' + DIFFS[runDiff].name })
