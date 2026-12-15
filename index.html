@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215224514'
+const BUILD = '20261215224819'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -868,11 +868,11 @@ for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', ca
 // shifted toward well-known songs: Impossible still needs some real listeners (rank 420k+), not just a spot on a niche playlist
 const RBAND = { easy: [900000, 2e6], medium: [800000, 900000], hard: [700000, 800000], expert: [580000, 700000], impossible: [420000, 580000] }
 const TIERS = {
-  easy:       [0, 1, 6, 5, 35, 15, 11, 12],
-  medium:     [10, 13, 2, 14, 16, 34, 33, 17, 32, 8, 9],
-  hard:       [3, 4, 7, 18, 20, 22, 32, 9, 8, 23],
-  expert:     [19, 21, 22, 4, 3, 24, 25, 23, 31, 28, 29],
-  impossible: [19, 21, 22, 4, 26, 27, 30, 24, 25, 3, 7]
+  easy:       [0, 1, 6, 5, 35, 15, 10, 11, 12, 13],
+  medium:     [0, 1, 6, 10, 11, 12, 13, 2, 14, 16, 34, 33, 35, 32, 9],
+  hard:       [2, 3, 4, 5, 7, 8, 9, 14, 16, 17, 32, 33, 34, 23],
+  expert:     [3, 4, 7, 8, 9, 17, 18, 20, 22, 24, 25, 23, 31],
+  impossible: [4, 7, 17, 18, 19, 20, 21, 22, 26, 27, 30, 24, 25, 3]
 }
 // Unlimited: no Finnish categories (and no Finnish-language songs anywhere: see englishOk)
 const FI_CATS = new Set([23, 24, 25, 26, 27, 28, 29, 30, 31])
