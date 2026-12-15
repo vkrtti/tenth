@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215033916'
+const BUILD = '20261215034119'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -681,6 +681,8 @@ const englishOk = (t, cat) => {
   if (FAMOUS.some(f => k.includes(f))) return true
   const l = (t.title || '').toLowerCase()
   if (/[^\x00-\x7f’‘“”–—…]/.test(l.replace(/[éèà]/g, ''))) return false   // letters outside English (é/à kept: Beyoncé, déjà vu)
+  if ((l.match(/[éèà]/g) || []).length > 1 && !/deja vu|déjà vu/.test(l)) return false   // several accents: French or Spanish
+  if (/(^|[^a-z])(j|l|d|qu|n|s|m|t)['’][aeiouyhé]|c['’]est/.test(l)) return false        // French contractions: j'assume, l'amour
   const bare = l.replace(/\(.*?\)|\[.*?\]/g, '')
   if (FOREIGN.test(bare)) return false
   return new Set(bare.split(/[^a-z]+/).filter(w => SHORTF.has(w))).size < 2
