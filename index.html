@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215220512'
+const BUILD = '20261215221024'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -409,7 +409,7 @@ const au = $('au')
 let pool = [], order = [], cur = null, step = 0, ladder = [], hist = [], done = false, offset = 0, stopT = null, sugIdx = -1, sugList = []
 let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 // game modes: 'run' = 5 songs Easy to Impossible, 'endless' = Unlimited (random difficulty), 'cats' = 5 songs from picked categories
-let yearSkips = 0, recentA = []
+let yearSkips = 0, recentA = [], recentC = []
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
 let fails = 0, curCat = ''
@@ -999,7 +999,7 @@ async function start(cfg) {
     pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
     if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
-    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; yearSkips = 0
+    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; recentC = []; yearSkips = 0
     run = { rounds: [], label: cfg.label }
     $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 36 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
@@ -1024,6 +1024,8 @@ async function pickFor(d, say) {
   // categories already loaded come first, so a round never waits for a first-time load if it can help it
   const ready = c => catCache.has(c) || !!localStorage.getItem(CKEY + c)
   order = order.filter(ready).concat(order.filter(c => !ready(c)))
+  // the last two rounds' categories go to the back, so one category doesn't take over a game
+  order = order.filter(c => !recentC.includes(c)).concat(order.filter(c => recentC.includes(c)))
   for (const c of order) { const list = await catTracks(c, say || (() => {})), band = bandOf(list, d, c); if (band.length >= 8) return { d, c, list, band } }
   if (d !== 'easy') return pickFor('easy', say)
   throw new Error('No songs loaded. Try again in a few seconds.')
@@ -1161,6 +1163,7 @@ async function tieredRound() {
   if (!pk) { $('poolInfo').textContent = 'Loading the next song…'; try { pk = await prepPick() } catch (e) { $('poolInfo').textContent = e.message; return } }
   nextPick = null
   curDiff = pk.d; curCat = CATS[pk.c][0]
+  recentC.push(pk.c); if (recentC.length > 2) recentC.shift()
   ladder = LADDER; playStart = '0'
   pk.list.forEach(t => addKey(t) && pool.push(t))
   const v = pk.v || await verified(pk)
@@ -1176,7 +1179,9 @@ const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
-  const y = +(tr.release_date || '').slice(0, 4) || 0
+  // the ISRC holds the year the recording was first registered ("USUM70112345" → 2001), which a re-release keeps
+  const ry = +(tr.release_date || '').slice(0, 4) || 0, iy = /^[A-Z]{2}[A-Z0-9]{3}(\d{2})/.test(tr.isrc || '') ? +RegExp.$1 : -1
+  const y = Math.min(ry || 9999, iy < 0 ? 9999 : iy > 40 ? 1900 + iy : 2000 + iy) % 9999 || ry
   if (o.min) {
     if (y && y < o.min) return 'year'
     // remasters carry the reissue year (Nirvana 2011), so "modern" categories need an original release
