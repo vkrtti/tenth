@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215215821'
+const BUILD = '20261215220512'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c10-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c11-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -886,6 +886,34 @@ const effRank = (t, r = rankOf(t)) => {
 const bandOf = (list, d, c) => { const [lo, hi] = RBAND[d]; let l = list.filter(t => effRank(t) >= lo && effRank(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d)); return l }
 // one song from a list: a random artist first (not one heard in the last 8 songs), then one of their songs,
 // so a category full of Linkin Park or Skyrim tracks still rotates artists
+const peekSong = (list, skip = []) => {
+  const fresh = list.filter(t => !used.has('s' + t.id) && !skip.includes(t)), base = fresh.length ? fresh : list.filter(t => !skip.includes(t))
+  if (!base.length) return null
+  const byA = new Map()
+  for (const t of base) { const a = ck(t.artist); if (!byA.has(a)) byA.set(a, []); byA.get(a).push(t) }
+  const taken = skip.map(t => ck(t.artist))
+  let arts = [...byA.keys()].filter(a => !recentA.includes(a) && !taken.includes(a))
+  if (!arts.length) arts = [...byA.keys()].filter(a => a !== recentA[recentA.length - 1])
+  if (!arts.length) arts = [...byA.keys()]
+  const songs = byA.get(arts[Math.floor(Math.random() * arts.length)])
+  return songs[Math.floor(Math.random() * songs.length)]
+}
+const commitSong = t => { recentA.push(ck(t.artist)); if (recentA.length > 8) recentA.shift(); used.add('s' + t.id); return t }
+// run + Unlimited: find a song of the pick's level that passes every check, testing 3 candidates at a time
+async function verified(pk) {
+  const band = pk.band || bandOf(pk.list, pk.d, pk.c)
+  for (let k = 0; k < 4; k++) {
+    const cands = []
+    for (let j = 0; j < 3; j++) { const t = peekSong(band, cands); if (t) cands.push(t) }
+    if (!cands.length) return null
+    const res = await Promise.all(cands.map(async t => {
+      try { const tr = await dz('track/' + t.id); const w = tr && tr.id ? await checkSong(t, tr, pk.d) : 'gone'; if (w) { used.add('s' + t.id); return null } return { t, tr } } catch { return null }
+    }))
+    const ok = res.find(Boolean)
+    if (ok) return ok
+  }
+  return null
+}
 const pickSong = list => {
   const fresh = list.filter(t => !used.has('s' + t.id)), base = fresh.length ? fresh : list
   const byA = new Map()
@@ -907,9 +935,9 @@ const NON_EN_ARTISTS = new Set(['bad bunny','karol g','j balvin','ozuna','daddy 
   // French and German rap, K-pop groups that sing mostly in Korean
   'la feve','timal','bigflo and oli','bigflo oli','mous k','jungle jack','alpha wann','la mano 19','gazo','werenoi','sdm','zola','hamza','niska','koba lad','leto','heuss lenfoire','naps','tayc','dadju','lacrim','rohff','alonzo','soprano','maes','kaaris','freeze corleone','ziak','luv resval','jrk 19','green montana','tiakola','gims','ninho','plk','vald','nekfeu','lomepal','josman','laylow','djadja dinaz','dinos','sch','jul','pnl','damso','booba','orelsan','aya nakamura','yame','theodora','hatik','franglish','kerchak','mister v','bushido','sido','ufo361','luciano','raf camora','bonez mc','gzuz','shindy','haftbefehl','loredana','nimo','pashanim','sentino','miksu macloud','stray kids','enhypen','ateez','seventeen','tomorrow x together','txt','nct 127','nct dream','nct','exo','twice','itzy','aespa','ive','le sserafim','newjeans','babymonster','nmixx','kiss of life','illit','zerobaseone','riize','boynextdoor','treasure','monsta x','got7','shinee','super junior','big bang','bigbang','red velvet','mamamoo','gidle','i dle','stayc','kep1er','the boyz','p1harmon','xikers','tws','kickflip','meovv','izna','hearts2hearts',
   // French pop (Deezer's playlists lean French)
-  'clara luciani','mylene farmer','jean jacques goldman','indochine','johnny hallyday','francis cabrel','calogero','m pokora','amel bent','slimane','vianney','julien dore','pomme','juliette armanet','zaho de sagazan','santa','keen v','claudio capeo','patrick bruel','michel sardou','france gall','joe dassin','charles aznavour','serge gainsbourg','jacques brel','mc solaar','iam','supreme ntm','pierre garnier','helena','black m','tal','emmanuel moire','grand corps malade','kids united','les enfoires','alain souchon','renaud','sheila','claude francois','gilbert montagne','david hallyday','larusso','lorie','jenifer','nolwenn leroy','zazie','marwa loud','naza','imen es','lartiste','jessy matador','magic system'])
+  'clara luciani','mylene farmer','jean jacques goldman','indochine','johnny hallyday','francis cabrel','calogero','m pokora','amel bent','slimane','vianney','julien dore','pomme','juliette armanet','zaho de sagazan','santa','keen v','claudio capeo','patrick bruel','michel sardou','france gall','joe dassin','charles aznavour','serge gainsbourg','jacques brel','mc solaar','iam','supreme ntm','pierre garnier','helena','black m','tal','emmanuel moire','grand corps malade','kids united','les enfoires','alain souchon','renaud','sheila','claude francois','gilbert montagne','david hallyday','larusso','lorie','jenifer','nolwenn leroy','zazie','marwa loud','naza','imen es','lartiste','jessy matador','magic system','dj kawest','attachingboy','floyymenor','cris mj','ryan castro','blessd','kapo','xavi','tito double p','oscar maydon','gabito ballesteros','dei v','omar courtz','eladio carrion','arcangel','mora','jhay cortez','sech','lunay','lenny tavarez','beele','ovy on the drums','emilia','maria becerra','nicki nicole','duki','trueno','paulo londra','bizarrap','tiago pzk','lit killah','emilia mernes','la joaqui'])
 // strong words count alone; short ambiguous ones (la, de, y, mi…) need two different ones
-const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|siempre|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
+const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|siempre|chambre|gata|perra|bellaca|tusa|bichota|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
 const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','non','ja','ei','et','est','mon','der','die','das','mit','eu','me','es'])
 // English songs only. Exceptions: listed super hits, and in electronic categories any non-English
 // track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
@@ -1135,17 +1163,18 @@ async function tieredRound() {
   curDiff = pk.d; curCat = CATS[pk.c][0]
   ladder = LADDER; playStart = '0'
   pk.list.forEach(t => addKey(t) && pool.push(t))
-  cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
+  const v = pk.v || await verified(pk)
+  if (v && !used.has('s' + v.t.id)) { cur = commitSong(v.t); cur.pre = v.tr } else cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
   $('poolInfo').textContent = run.label + ' · ' + pool.length + ' songs to guess from'
   return playRound()
 }
 // Deezer album genres that fit a category (85 Alternative, 106 Electro, 113 Dance, 116 Rap/Hip Hop, 152 Rock, 165 R&B, 464 Metal)
 // only where Deezer's tags are reliable and the playlists mix in other genres (Britney in Modern rock, Becky Hill in rap);
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
-const GENRES = { 3: [152, 85, 464], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
+const GENRES = { 3: [152, 85, 464], 5: [116, 165, 169], 14: [116, 165, 169], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
 const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re-?recorded|greatest hits|best of|the essential|anthology|the collection/i
 // checks the round's song against its category before it plays; a failed check picks another song
-async function checkSong(t, tr) {
+async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
   const y = +(tr.release_date || '').slice(0, 4) || 0
   if (o.min) {
@@ -1160,10 +1189,10 @@ async function checkSong(t, tr) {
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
   }
   // run and Unlimited: the most popular version of the song decides its level (Easy songs never land in Impossible)
-  if (mode !== 'cats' && RBAND[curDiff]) {
+  if (mode !== 'cats' && RBAND[d]) {
     const r = await dz('search?q=' + encodeURIComponent('artist:"' + t.artist + '" track:"' + t.title + '"') + '&limit=6')
     const top = Math.max(rankOf(t), ...((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).map(x => x.rank || 0))
-    if (effRank(t, top) >= RBAND[curDiff][1]) return 'fame'
+    if (effRank(t, top) >= RBAND[d][1]) return 'fame'
   }
   return ''
 }
@@ -1177,12 +1206,13 @@ async function playRound() {
   const me = cur
   let why = ''
   try {
-    const t = await dz('track/' + cur.id)
+    const pre = cur.pre; cur.pre = null
+    const t = pre || await dz('track/' + cur.id)
     if (t.preview) cur.p = t.preview
     // playlists only list the main artist; the full record has every contributor
     cur.feat = (t.contributors || []).map(c => c.name).filter(n => n && ck(n) !== ck(cur.artist))
     cur.year = +(t.release_date || '').slice(0, 4) || 0
-    if (t.id) why = await checkSong(cur, t)
+    if (t.id && !pre) why = await checkSong(cur, t)
   } catch {}
   if (me !== cur) return
   if (why && ++yearSkips < 12) { $('poolInfo').textContent = 'Finding the next song…'; used.add('s' + cur.id); return newRound() }
@@ -1201,7 +1231,7 @@ async function playRound() {
   $('inputArea').classList.remove('hide'); $('result').classList.add('hide')
   render()
   $('guess').focus({ preventScroll: true })
-  if (mode !== 'cats' && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(pk => { if (!nextPick) nextPick = pk }).catch(() => {}) }
+  if (mode !== 'cats' && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(async pk => { pk.v = await verified(pk); if (!nextPick) nextPick = pk }).catch(() => {}) }
 }
 function render() {
   const len = ladder[Math.min(step, ladder.length - 1)]
