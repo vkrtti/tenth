@@ -777,8 +777,10 @@ $('guess').oninput = () => {
   chosen = null; updGuessBtn()
   const q = norm($('guess').value)
   if (!q) return hideSugs()
+  // rank: exact title, title starts with it, word in title, artist match; shorter titles first
+  const rank = t => { const n = norm(t.title); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(' ' + q) ? 2 : n.includes(q) ? 3 : 4 }
   sugList = pool.filter(t => norm(t.title).includes(q) || norm(t.artist).includes(q))
-    .sort((a, b) => norm(a.title).indexOf(q) - norm(b.title).indexOf(q)).slice(0, 8)
+    .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2])
   sugIdx = -1
   const box = $('sugs'); box.innerHTML = ''
   sugList.forEach(t => {
