@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215221024'
+const BUILD = '20261215221440'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c11-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c12-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -937,7 +937,7 @@ const NON_EN_ARTISTS = new Set(['bad bunny','karol g','j balvin','ozuna','daddy 
   // French pop (Deezer's playlists lean French)
   'clara luciani','mylene farmer','jean jacques goldman','indochine','johnny hallyday','francis cabrel','calogero','m pokora','amel bent','slimane','vianney','julien dore','pomme','juliette armanet','zaho de sagazan','santa','keen v','claudio capeo','patrick bruel','michel sardou','france gall','joe dassin','charles aznavour','serge gainsbourg','jacques brel','mc solaar','iam','supreme ntm','pierre garnier','helena','black m','tal','emmanuel moire','grand corps malade','kids united','les enfoires','alain souchon','renaud','sheila','claude francois','gilbert montagne','david hallyday','larusso','lorie','jenifer','nolwenn leroy','zazie','marwa loud','naza','imen es','lartiste','jessy matador','magic system','dj kawest','attachingboy','floyymenor','cris mj','ryan castro','blessd','kapo','xavi','tito double p','oscar maydon','gabito ballesteros','dei v','omar courtz','eladio carrion','arcangel','mora','jhay cortez','sech','lunay','lenny tavarez','beele','ovy on the drums','emilia','maria becerra','nicki nicole','duki','trueno','paulo londra','bizarrap','tiago pzk','lit killah','emilia mernes','la joaqui'])
 // strong words count alone; short ambiguous ones (la, de, y, mi…) need two different ones
-const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|siempre|chambre|gata|perra|bellaca|tusa|bichota|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
+const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|siempre|chambre|amour|qui|quand|sans|celui|celle|chanson|droite|gauche|monde|soleil|bonheur|ensemble|demain|jamais|toujours|parce|alors|aussi|beaucoup|petit|petite|gata|perra|bellaca|tusa|bichota|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
 const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','non','ja','ei','et','est','mon','der','die','das','mit','eu','me','es'])
 // English songs only. Exceptions: listed super hits, and in electronic categories any non-English
 // track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
@@ -1186,6 +1186,11 @@ async function checkSong(t, tr, d = curDiff) {
     if (y && y < o.min) return 'year'
     // remasters carry the reissue year (Nirvana 2011), so "modern" categories need an original release
     if (o.min >= 2000 && REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
+    // a song that is also on an older decade's list is older than its date says ("Losing My Religion" in Modern rock)
+    if (o.min >= 2010) {
+      const k = canon(t.title) + '|' + ck(t.artist)
+      for (let c = 8; c <= 13; c++) if (OPT(c).max < o.min + 2) { const l = catCache.get(c) || cGet(c); if (l && l.some(x => canon(x.title) + '|' + ck(x.artist) === k)) return 'year' }
+    }
   }
   // decades: a song first released after the decade is out ("Love Runs Out" 2014 in 90s hits); reissues keep their place
   if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
