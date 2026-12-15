@@ -140,6 +140,15 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .times{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:10px}
 .times b{color:var(--ink);font-weight:600}
 .pool{font-size:13px;color:var(--dim)}
+/* round progress strip, one pill per song, coloured by difficulty (Guessable-style) */
+.steps{grid-column:1/-1;list-style:none;margin:0;padding:16px 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line)}
+.steps li{--c:var(--dim);display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 8px;border-radius:999px;font-size:14px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid transparent;opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps li.d-easy{--c:#1DB954}.steps li.d-medium{--c:#f5c542}.steps li.d-hard{--c:#ff8a3d}.steps li.d-expert{--c:#f3727f}.steps li.d-impossible{--c:#b98cff}
+.steps li.now{opacity:1;background:var(--c);color:#000;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.steps li.won,.steps li.lost{opacity:.9;border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.steps li .mk{font-size:12px}.steps li .sh{display:none}
+.steps li.now.go{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@media(max-width:600px){.steps{padding:12px;gap:5px}.steps li{font-size:12px;padding:0 4px;min-height:34px}.steps li .lb{display:none}.steps li .sh{display:inline}}
 .run{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
 .run b{color:var(--acc)}
 .pool a{color:var(--ink)}
@@ -194,6 +203,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 @media(max-width:820px){.game{grid-template-columns:1fr}.game>div+div{border-left:0;border-top:1px solid var(--line)}.game>div{padding:22px}#playBtn{width:140px;height:140px}#playBtn i{width:80px;height:80px}}
 </style>
 <section class="game hide" id="game">
+  <ol class="steps" id="steps" aria-label="Round progress"></ol>
   <div class="stage">
     <div class="run tnum" id="runInfo"></div>
     <button id="playBtn" aria-label="Play clip"><i><svg class="pi" id="playIcon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></i></button>
@@ -340,6 +350,14 @@ nav a:hover{background:rgba(255,255,255,.08)}
 <audio id="au" preload="auto"></audio>
 
 <script>
+// auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
+const BUILD = '20261215030127'
+try {
+  fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
+    const m = h.match(/const BUILD = '(\d+)'/)
+    if (m && m[1] > BUILD && sessionStorage.getItem('tenth-reloaded') !== m[1]) { sessionStorage.setItem('tenth-reloaded', m[1]); location.reload() }
+  }).catch(() => {})
+} catch {}
 {
 const $ = id => document.getElementById(id)
 const au = $('au')
@@ -548,6 +566,7 @@ const LEVELS = ['easy', 'medium', 'hard', 'expert', 'impossible']
 // Songs are ranked by how many popular playlists they appear on; each level draws from its own band.
 // band = rank range in the Unlimited pool, fband = share of a category's ranking (min 30 songs)
 const LADDER = [0.1, 0.5, 1, 2, 4, 8, 16]
+const SHORT = { easy: 'Easy', medium: 'Med', hard: 'Hard', expert: 'Exp', impossible: 'Imp' }
 const DIFFS = {
   ramp:       { name: 'Unlimited',  cats: BIG, top: 1e9, note: '', cnote: '' },
   mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round', cnote: 'A random difficulty every round' },
@@ -608,9 +627,25 @@ $('change').onclick = e => { e.preventDefault(); run.rounds.length ? showSummary
 function runLine() {
   const pts = run.rounds.reduce((a, r) => a + r.pts, 0)
   const ri = $('runInfo'); ri.textContent = ''
-  ri.append('Round ' + Math.min(ROUNDS, run.rounds.length + (done ? 0 : 1)) + ' of ' + ROUNDS + ' · ')
-  ri.append(DIFFS[curDiff].name + ' · ')
+  const at = Math.min(ROUNDS, run.rounds.length + (done ? 0 : 1))
+  ri.append('Song ' + at + ' of ' + ROUNDS + ' · ')
   const b = document.createElement('b'); b.textContent = pts + ' pts'; ri.append(b)
+  // progress strip
+  const st = $('steps'); st.innerHTML = ''
+  for (let i = 0; i < ROUNDS; i++) {
+    const r = run.rounds[i], isNow = !r && i === run.rounds.length
+    const key = r ? r.d : isNow ? curDiff : cfgDiff === 'ramp' ? LEVELS[i] : cfgDiff === 'mixed' ? '' : cfgDiff
+    const li = document.createElement('li')
+    li.className = (key ? 'd-' + key : '') + (r ? (r.win ? ' won' : ' lost') : isNow ? ' now' : '')
+    const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = key ? DIFFS[key].name : '?'
+    const sh = document.createElement('span'); sh.className = 'sh'; sh.setAttribute('aria-hidden', 'true'); sh.textContent = key ? SHORT[key] : '?'
+    li.append(lb, sh)
+    if (r) { const mk = document.createElement('span'); mk.className = 'mk'; mk.textContent = r.win ? '✓' : '✗'; li.append(mk) }
+    li.setAttribute('aria-label', 'Song ' + (i + 1) + ': ' + (key ? DIFFS[key].name : 'difficulty not drawn yet') + (r ? (r.win ? ', correct' : ', missed') : isNow ? ', now playing' : ''))
+    if (isNow) li.setAttribute('aria-current', 'step')
+    st.append(li)
+  }
+  const nowLi = st.querySelector('.now'); if (nowLi && !done) fx(nowLi, 'go')
 }
 
 // ---------- summary ----------
@@ -660,6 +695,7 @@ $('sumBack').onclick = () => { view('home'); if (mode === 'cats') $('pick').scro
 // ---------- round ----------
 async function newRound() {
   stop()
+  $('playBtn').classList.remove('win', 'bad')
   // difficulty for this round (Mixed picks one at random), then a song from that level's share of the pool
   curDiff = cfgDiff === 'ramp' ? LEVELS[Math.min(run.rounds.length, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
   const D = DIFFS[curDiff]
