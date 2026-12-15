@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://api.deezer.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.dzcdn.net https://api.deezer.com; media-src https://*.dzcdn.net; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0f0d0d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23191414'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231DB954'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23191414'/%3E%3C/svg%3E">
+<meta property="og:title" content="Tenth — name the song from 0.1 s">
+<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 55 categories.">
+<meta property="og:type" content="website">
 <title>Tenth — song guessing game</title>
 <meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 55 categories, free Deezer previews.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +31,7 @@ button{cursor:pointer;border:0;background:none}
 </style>
 </head>
 <body>
+<noscript><p style="padding:20px;text-align:center">Tenth needs JavaScript to load songs. Turn it on and reload.</p></noscript>
 
 <style>
 header{display:flex;align-items:center;gap:16px;padding:22px 0}
@@ -115,6 +123,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
 #playBtn{width:168px;height:168px;border-radius:50%;background:var(--deep);box-shadow:inset 0 0 0 10px #262020,0 20px 40px -18px #000;display:grid;place-items:center;transition:transform .15s}
 #playBtn:active{transform:scale(.96)}
+#playBtn:disabled{opacity:.55;cursor:wait}
 #playBtn i{width:96px;height:96px;border-radius:50%;background:linear-gradient(145deg,var(--acc2),var(--acc));display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(29,185,84,.6)}
 #playBtn svg{width:34px;height:34px;fill:var(--on)}
 #playBtn .pi{margin-left:5px}
@@ -133,7 +142,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .run{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
 .run b{color:var(--acc)}
 .pool a{color:var(--ink)}
-.play h2{font-weight:600;font-size:20px;margin:0 0 14px}
+.play h2,.play .qh{font-weight:600;font-size:20px;margin:0 0 14px;line-height:1.3}
 .guesses{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
 .guesses li{min-height:40px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,0.042);font-size:14px;display:flex;gap:10px;align-items:center;border:1px solid transparent}
 .guesses li.slot{background:none;border:1px dashed var(--line);color:var(--dim)}
@@ -162,9 +171,9 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .bump{display:inline-block;animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{40%{transform:scale(1.5)}}
 .ac{position:relative}
-#guess{width:100%;font-size:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--deep);min-height:52px}
-#guess::placeholder{color:#7a7474}
-#sugs{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:#1f1a1a;border:1px solid rgba(255,255,255,.16);border-radius:12px;max-height:min(360px,60vh);overflow:auto;display:none;box-shadow:0 24px 48px -12px #000}
+#guess{width:100%;font-size:16px;padding:14px 16px;border-radius:12px;border:1px solid #6b6464;background:var(--deep);min-height:52px}
+#guess::placeholder{color:#958e8e}
+#sugs{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:50;background:#1f1a1a;border:1px solid rgba(255,255,255,.16);border-radius:12px;max-height:min(360px,60vh);overflow:auto;display:none;box-shadow:0 -12px 48px -12px #000}
 #sugs div{padding:10px 16px;cursor:pointer;font-size:15px}
 #sugs div small{color:var(--dim)}
 #sugs div.hi,#sugs div:hover{background:rgba(255,255,255,.08)}
@@ -192,7 +201,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <div class="pool"><span id="poolInfo"></span> · <a href="#" id="change">End game</a></div>
   </div>
   <div class="play">
-    <div id="result" class="hide" style="margin-bottom:18px">
+    <div id="result" class="hide" style="margin-bottom:18px" aria-live="polite">
       <div class="reveal">
         <img id="cover" alt="">
         <div id="rMeta"><p id="verdict"></p><b id="rTitle"></b><span id="rArtist"></span><br><a id="rLink" href="#" target="_blank" rel="noopener">Open on Deezer</a></div>
@@ -203,13 +212,13 @@ nav a:hover{background:rgba(255,255,255,.08)}
       </div>
     </div>
     <div id="guessArea">
-      <h2>What's the song?</h2>
-      <ul class="guesses" id="guesses"></ul>
+      <h1 class="qh">What's the song?</h1>
+      <ul class="guesses" id="guesses" aria-label="Your attempts"></ul>
       <div id="inputArea">
       <div class="ac">
         <label for="guess" class="hide">Song title</label>
-        <input id="guess" autocomplete="off" placeholder="Type a title or artist">
-        <div id="sugs" role="listbox"></div>
+        <input id="guess" autocomplete="off" placeholder="Type a title or artist" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugs">
+        <div id="sugs" role="listbox" aria-label="Matching songs"></div>
       </div>
       <div class="acts">
         <button class="btn" id="skip">Skip</button>
@@ -226,7 +235,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .game.summary>div{padding:0}.game.summary>div+div{border-left:0}
 .game.summary>.sum-stats{border:1px solid var(--line)}
 .sum-head{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
-.sum-head h2{font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px}
+.sum-head h1{font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px}
 .sum-head p{margin:0;color:var(--dim)}
 .sum-pts{text-align:right}
 .sum-pts b{display:block;font-weight:800;font-size:56px;line-height:1;color:var(--acc)}
@@ -247,7 +256,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </style>
 <section class="game summary hide" id="summary" aria-live="polite">
   <div class="sum-head">
-    <div><h2 id="sumTitle"></h2><p id="sumSub"></p></div>
+    <div><h1 id="sumTitle" class="sumh"></h1><p id="sumSub"></p></div>
     <div class="sum-pts tnum"><b id="sumPts">0</b><span id="sumMax">points</span></div>
   </div>
   <div class="sum-stats tnum">
@@ -255,7 +264,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <div><b id="sumFast">–</b><span>Shortest clip you named</span></div>
     <div><b id="sumBest">–</b><span id="sumBestL">Best score</span></div>
   </div>
-  <ol class="sum-list" id="sumList"></ol>
+  <ol class="sum-list" id="sumList" tabindex="0" aria-label="Songs this game"></ol>
   <div class="sum-acts">
     <button class="btn" id="sumBack">Change categories</button>
     <button class="btn pri" id="sumAgain">Play 5 more</button>
@@ -279,7 +288,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .foot>div+div{border-left:1px solid var(--line)}
 .foot label{display:block;font-size:13px;color:var(--dim);margin-bottom:8px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--deep);width:fit-content}
-.seg button{padding:7px 12px;border-radius:9px;font-size:13px;font-weight:500;color:var(--dim)}
+.seg button{min-height:40px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:500;color:var(--dim)}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink)}
 .go{display:flex;flex-direction:column;justify-content:center;gap:6px}
 .go .split{width:100%;justify-content:space-between}
@@ -337,6 +346,7 @@ let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 // game modes: 'cats' = 5-round game from picked categories, 'unl' = endless run by difficulty
 let mode = 'cats', diffKey = 'medium', run = { rounds: [] }, playStart = '0'
 const ROUNDS = 5
+let fails = 0
 
 // ---------- stats ----------
 const loadS = () => { try { return JSON.parse(localStorage.getItem('sg-stats')) || {} } catch { return {} } }
@@ -544,7 +554,7 @@ const bestPut = o => { try { localStorage.setItem('tenth-best', JSON.stringify(o
 
 async function start(cfg) {
   const msg = $('msg'), btns = [$('load'), $('playUnl')]
-  const say = m => { msg.className = ''; msg.textContent = m; $('pickHint').textContent = m }
+  const say = m => { msg.className = ''; msg.textContent = m + ' · first load only, then saved'; $('pickHint').textContent = m }
   btns.forEach(b => b.disabled = true)
   try {
     diag = {}
@@ -638,14 +648,18 @@ async function newRound() {
   cur = pool[order.pop()]
   step = 0; hist = []; done = false
   offset = playStart === 'rand' ? Math.random() * 12 : 0
-  cur.retried = !cur.p
+  cur.retried = false
   au.removeAttribute('src')
   $('playBtn').disabled = true
   runLine()
   const me = cur
   if (!cur.p) { try { const t = await dz('track/' + cur.id); cur.p = t.preview } catch {} }
   if (me !== cur) return
-  if (!cur.p) { $('poolInfo').textContent = 'That song has no preview. Next song…'; return setTimeout(newRound, 600) }
+  if (!cur.p) {
+    if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('verdict').textContent = ''; return }
+    $('poolInfo').textContent = 'That song has no preview. Next song…'; return setTimeout(newRound, 600)
+  }
+  fails = 0
   $('playBtn').disabled = false
   au.src = cur.p
   au.load()
@@ -671,7 +685,7 @@ function render() {
 
 // ---------- audio ----------
 const PLAY = '<path d="M6 4l14 8-14 8z"/>', STOP = '<rect x="6" y="6" width="12" height="12" rx="2"/>'
-const icon = playing => { $('playIcon').innerHTML = playing ? STOP : PLAY; $('playIcon').classList.toggle('pi', !playing) }
+const icon = playing => { $('playIcon').innerHTML = playing ? STOP : PLAY; $('playIcon').classList.toggle('pi', !playing); $('playBtn').setAttribute('aria-label', playing ? 'Stop' : 'Play clip') }
 // timeline: square-root scale so the 0.1 s step is visible next to 16 s
 const pos = t => Math.min(1, Math.sqrt(Math.max(0, t) / ladder[ladder.length - 1]))
 let raf = 0, clipLen = 0
@@ -769,7 +783,7 @@ $('next').onclick = () => mode === 'cats' && run.rounds.length >= ROUNDS ? showS
 $('resetStats').onclick = () => { stats = { played: 0, won: 0, streak: 0, best: 0 }; saveS(stats); showStats() }
 
 // ---------- autocomplete ----------
-function hideSugs() { $('sugs').style.display = 'none'; sugIdx = -1; sugList = [] }
+function hideSugs() { $('sugs').style.display = 'none'; sugIdx = -1; sugList = []; $('guess').setAttribute('aria-expanded', 'false'); $('guess').removeAttribute('aria-activedescendant') }
 // picking a suggestion only fills the box; Guess (or Enter) submits it
 function updGuessBtn() { $('submit').disabled = !$('guess').value.trim(); $('submit').textContent = chosen ? 'Guess this song' : 'Guess' }
 function choose(t) { chosen = t; $('guess').value = t.title + ' – ' + t.artist; hideSugs(); updGuessBtn(); $('guess').focus({ preventScroll: true }) }
@@ -784,20 +798,22 @@ $('guess').oninput = () => {
   sugIdx = -1
   const box = $('sugs'); box.innerHTML = ''
   sugList.forEach(t => {
-    const d = document.createElement('div'); d.setAttribute('role', 'option')
+    const d = document.createElement('div'); d.setAttribute('role', 'option'); d.id = 'sug' + box.children.length; d.setAttribute('aria-selected', 'false')
     d.append(t.title + ' ')
     const sm = document.createElement('small'); sm.textContent = '– ' + t.artist; d.append(sm)
     d.onmousedown = e => { e.preventDefault(); choose(t) }
     box.append(d)
   })
   box.style.display = sugList.length ? 'block' : 'none'
+  $('guess').setAttribute('aria-expanded', sugList.length ? 'true' : 'false')
 }
 $('guess').onkeydown = e => {
   const items = $('sugs').children
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault(); if (!items.length) return
     sugIdx = (sugIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-    ;[...items].forEach((x, i) => x.classList.toggle('hi', i === sugIdx))
+    ;[...items].forEach((x, i) => { x.classList.toggle('hi', i === sugIdx); x.setAttribute('aria-selected', i === sugIdx) })
+    $('guess').setAttribute('aria-activedescendant', 'sug' + sugIdx); items[sugIdx].scrollIntoView({ block: 'nearest' })
   } else if (e.key === 'Enter') {
     e.preventDefault()
     if (sugIdx >= 0) choose(sugList[sugIdx])
@@ -808,7 +824,7 @@ $('guess').onkeydown = e => {
 }
 $('guess').onblur = () => setTimeout(hideSugs, 150)
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && !$('game').classList.contains('hide')) { e.preventDefault(); $('playBtn').click() }
+  if (e.code === 'Space' && !/^(INPUT|BUTTON|A|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && !$('game').classList.contains('hide')) { e.preventDefault(); $('playBtn').click() }
 })
 }
 </script>
