@@ -73,6 +73,9 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .dnote{font-size:14px;color:var(--dim);margin:0 0 22px!important;min-height:22px}
 .cdiff .diffs{margin-bottom:8px}.cdiff .dnote{margin:0!important}
 .modes{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 14px}
+.unl{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);max-width:560px}
+.unlh{font-weight:600;color:var(--ink)!important;margin:0 0 10px!important}
+.unl .dnote{margin:0 0 14px!important}
 .btn.alt{min-height:52px;padding:0 22px;font-size:16px;border-color:var(--acc);color:var(--ink)}
 .ghost.inl{margin:0 0 0 4px}
 .ghost{display:inline-block;margin:12px 0 0 18px;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.35)}
@@ -93,12 +96,22 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <ol class="ramp" aria-label="Unlimited run: difficulty per round">
       <li>Easy</li><li>Medium</li><li>Hard</li><li>Expert</li><li>Impossible</li>
     </ol>
-    <p class="dnote">5-song run: songs get less common each round. Every song: 0.1 s → 16 s, 7 tries.</p>
-    <div class="modes">
-      <button class="split" id="playRun"><span>Start a 5-song run</span><em aria-hidden="true">›</em></button>
+    <p class="dnote">5-song run: each round moves to a more niche category, always its best-known songs. Every song: 0.1 s → 16 s, 7 tries.</p>
+    <div class="modes"><button class="split" id="playRun"><span>Start a 5-song run</span><em aria-hidden="true">›</em></button></div>
+    <div class="unl">
+      <p class="unlh" id="unlL">Unlimited: endless songs at the difficulty you pick</p>
+      <div class="diffs" id="unlDiffs" role="group" aria-labelledby="unlL">
+        <button data-d="mixed" aria-pressed="true">Mixed</button>
+        <button data-d="easy" aria-pressed="false">Easy</button>
+        <button data-d="medium" aria-pressed="false">Medium</button>
+        <button data-d="hard" aria-pressed="false">Hard</button>
+        <button data-d="expert" aria-pressed="false">Expert</button>
+        <button data-d="impossible" aria-pressed="false">Impossible</button>
+      </div>
+      <p class="dnote" id="unlNote"></p>
       <button class="btn alt" id="playEndless">Play unlimited</button>
+      <a class="ghost inl" href="#pick">Or pick categories</a>
     </div>
-    <p class="dnote">Unlimited: endless songs, a random difficulty each time. <a class="ghost inl" href="#pick">Or pick categories</a></p>
     <div id="msg" role="status"></div>
   </div>
   <div class="art" aria-hidden="true">
@@ -360,7 +373,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215031103'
+const BUILD = '20261215032413'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -375,7 +388,7 @@ let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 // game modes: 'run' = 5 songs Easy to Impossible, 'endless' = Unlimited (random difficulty), 'cats' = 5 songs from picked categories
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
-let fails = 0
+let fails = 0, curCat = ''
 
 // ---------- stats ----------
 const loadS = () => { try { return JSON.parse(localStorage.getItem('sg-stats')) || {} } catch { return {} } }
@@ -429,10 +442,13 @@ const key = t => norm(t.title_short || t.title) + '|' + norm(t.artist && t.artis
 
 const cover = (m, px) => m ? 'https://cdn-images.dzcdn.net/images/cover/' + m + '/' + px + 'x' + px + '-000000-80-0-0.jpg' : ''
 const mk = (id, title, full, artist, m, sc, p) => ({ id, title, full, artist, m, sc, p, cover: cover(m, 500), thumb: cover(m, 120), link: 'https://www.deezer.com/track/' + id })
+const JUNK_T = /karaoke|tribute|in the style of|made famous|originally performed|backing track|cover version|instrumental version|piano version|lullaby|8.?bit version|re-?recorded by/i
+const JUNK_A = /karaoke|tribute|cover|hits? (crew|band|factory|machine|collective|masters)|^(miami beatz|ameritz|the hit crew|party hits|top hits|chart hits|countdown singers|starstruck backing tracks|sing karaoke|zumba|workout music|fitness|the gym all-stars|pop hits|ultimate pop hits|dj mix|various artists)$/i
 const clean = (arr, score) => {
   const seen = new Set(), out = []
   for (const t of arr || []) {
     if (!t || !t.preview || t.readable === false) continue
+    if (JUNK_T.test(t.title || '') || JUNK_A.test((t.artist && t.artist.name) || '')) continue
     const k = key(t)
     if (seen.has(k)) continue
     seen.add(k)
@@ -441,7 +457,7 @@ const clean = (arr, score) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c3-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c5-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc]) })
@@ -499,8 +515,8 @@ const CATS = [
  ['Party anthems', ['party anthems','party hits','club classics','pre party']],
  ['Love songs & ballads', ['love songs','power ballads','romantic songs','ballads']],
  ['Christmas', ['christmas songs','christmas hits','christmas classics','xmas']],
- ['Finnish hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot']],
- ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot']],
+ ['Finnish hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot'], 0, 'fi'],
+ ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi'],
  ['Swedish & Nordic', ['swedish hits','svenska hits','nordic hits','svenska klassiker']],
  // big mixes: 8 searches each, so ~30 playlists feed one category
  ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
@@ -509,13 +525,13 @@ const CATS = [
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','metal classics']],
  ['All-time hip-hop & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']],
  // Finnish (indices 55-61; earlier ones keep their numbers so saved song lists stay valid)
- ['Suomirock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock']],
- ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit']],
- ['Iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät']],
- ['Suomi 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit']],
- ['Suomi 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku']],
- ['Suomi today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026']],
- ['Suomi bilebiisit', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat']]
+ ['Suomirock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi'],
+ ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit'], 0, 'fi'],
+ ['Iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi'],
+ ['Suomi 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit','kasarihitit','ysärihitit','90-luvun kotimaiset','80-luvun kotimaiset'], 0, 'fi'],
+ ['Suomi 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku','2000-luvun kotimaiset','2010-luvun kotimaiset','nollaluvun suomihitit','suomipop 2010-luku'], 0, 'fi'],
+ ['Suomi today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi'],
+ ['Suomi bilebiisit', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi']
 ]
 const GROUPS = [
  ['Big mixes', [50,51,52,53,54]],
@@ -553,11 +569,25 @@ async function limit(jobs, n) {
   return out
 }
 const MAX = 2500, PER_Q = 4, catCache = new Map()
+// Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
+// artist (many sing in English), or an artist with 2+ Finnish-looking songs in the same category
+const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon oot yö sydän rakkaus minä sinä olen tänään taas aina kaikki tule tulee mitä miksi missä kanssa niin vaan tai kuin pois enää koska kotiin ilta kesä talvi kaupunki vielä vain kaks yks mut sut mua sua meille elämä maailma päivä nainen mies tyttö poika suomi helsinki oulu tampere turku ole oli olla jos kuka tää tuu nää mut älä anna ota sinne täällä siellä kaunis pieni iso uusi vanha hyvä paha yksin kaksin mulle sulle mun sun meidän teidän heidän joka tämä tuo nyt sitten vielä'.split(' '))
+const FI_ARTISTS = new Set(['nightwish','him','children of bodom','sonata arctica','stratovarius','apocalyptica','amorphis','lordi','the rasmus','insomnium','ensiferum','korpiklaani','turisas','wintersun','kalmah','moonsorrow','finntroll','beast in black','battle beast','swallow the sun','reckless love','hanoi rocks','negative','poets of the fall','sunrise avenue','michael monroe','brother firetribe','lost society','stam1na','mokoma','kotiteollisuus','diablo','terasbetoni','tarot','norther','omnium gatherum','the 69 eyes','blind channel','bomfunk mcs','darude','waldos people','alma','kaarija','isac elliot','robin','haloo helsinki','antti tuisku','cheek','jvg','elastinen','sanni','erika vikman','lauri tahka','kaija koo','apulanta','eppu normaali','yo','popeda','dingo','leevi and the leavings','j karjalainen','hector','juice leskinen','irwin goodman','kikka','topi sorsakoski','mamba','nelja ruusua','zen cafe','egotrippi','pmmp','chisu','jenni vartiainen','vesala','ellinoora','gasellit','pyhimys','mikael gabriel','nikke ankara','arttu wiskari','teflon brothers','kasmir','behm','arppa','lxandra','saara aalto','ville valo','von hertzen brothers','smack','hurriganes','sielun veljet','jari sillanpaa','paula koivuniemi','katri helena','frederik','fintelligens','paleface','ruudolf','spekti','sini sabotage','vilma alina','kalle lindroth','yasin','bess','jore marjaranta','samuli putro','tuure kilpelainen','ismo alanko','anssi kela','kolmas nainen','klamydia','turmion katilot','raptori','ultra bra','scandinavian music group','happoradio','uniikki','averagekidluke','william','gettomasa','f','costee','etta','portion boys','nopsajalka','olavi uusivirta','juha tapio','jippu','suvi tera','tommi lantinen','samuli edelmann','vicky rosti','danny','jamppa tuominen','olavi virta','tapio rautavaara','kari tapio','reijo taipale','eino gron','frederik','marion rung','lea laven','tauski','kai hyttinen','matti ja teppo','charlies','agents','yona'])
+// a long word that is spelled the Finnish way: ends in a vowel, has a doubled letter or a Finnish vowel pair,
+// and none of b c f q w x z sh ch th ph (or g outside "ng")
+const fiWord = w => w.length >= 6 && /[aeiouyäö]$/.test(w) && !/[bcfqwxz]|sh|ch|th|ph/.test(w) && !/g/.test(w.replace(/ng/g, '')) && /(aa|ee|ii|oo|uu|yy|ää|öö|kk|tt|pp|ll|nn|mm|ss|rr|uo|yö|ie|äi|au|ou|ei|ui|ai|oi)/.test(w)
+const fiText = (s, title) => { const l = (s || '').toLowerCase(); return /[äöå]/.test(l) || l.split(/[^a-zäöå0-9]+/).some(w => FI_WORDS.has(w) || (title && fiWord(w))) }
+function fiOnly(list) {
+  const looks = t => fiText(t.title, true) || fiText(t.artist) || FI_ARTISTS.has(norm(t.artist).replace(/ and /g, ' and '))
+  const per = new Map()
+  for (const t of list) if (looks(t)) per.set(ck(t.artist), (per.get(ck(t.artist)) || 0) + 1)
+  return list.filter(t => looks(t) || (per.get(ck(t.artist)) || 0) >= 2)
+}
 let diag = {}
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
   const hit = cGet(i)
-  if (hit && hit.length) { catCache.set(i, hit); return hit }
+  if (hit && hit.length) { const h = CATS[i][3] === 'fi' ? fiOnly(hit) : hit; catCache.set(i, h); return h }
   const [name, qs, chart] = CATS[i]
   say('Loading ' + name + '…')
   const found = await limit(qs.map(q => () => dz('search/playlist?q=' + encodeURIComponent(q) + '&limit=' + (PER_Q + 3))), 4)
@@ -571,7 +601,9 @@ async function catTracks(i, say) {
   const hits = new Map()
   for (const t of raw) hits.set(key(t), (hits.get(key(t)) || 0) + 1)
   const score = t => (hits.get(key(t)) || 1) * 1e6 + (t.rank || 0)
-  const out = clean(raw.sort((a, b) => score(b) - score(a)), score).slice(0, MAX)
+  let out = clean(raw.sort((a, b) => score(b) - score(a)), score)
+  if (CATS[i][3] === 'fi') out = fiOnly(out)
+  out = out.slice(0, MAX)
   if (out.length) { catCache.set(i, out); cPut(i, out) }
   return out
 }
@@ -588,19 +620,35 @@ const SHORT = { easy: 'Easy', medium: 'Med', hard: 'Hard', expert: 'Exp', imposs
 const DIFFS = {
   ramp:       { name: 'Unlimited',  cats: BIG, top: 1e9, note: '', cnote: '' },
   mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round', cnote: 'A random difficulty every round' },
-  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 20% of the songs' },
-  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'The next 20%: still well known' },
-  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'The middle 20%' },
-  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'The less-known 20%' },
-  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'The least-known 20%' }
+  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 10% of the songs' },
+  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'The next 10%: still well known' },
+  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'Songs ranked 20–30% in the category' },
+  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'Songs ranked 30–40% in the category' },
+  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 40–50%: the deepest it goes' }
 }
 for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
+// 5-song run and Unlimited: a harder round draws from a more niche category,
+// but always from the best-known 30% of that category (min 30 songs)
+const TIERS = {
+  easy:       [50, 0, 52, 51],
+  medium:     [3, 4, 5, 6, 7, 22, 44, 42, 41, 45],
+  hard:       [2, 8, 16, 17, 19, 24, 25, 13, 23, 35, 36, 47, 46, 43, 53, 54],
+  expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 30, 39, 40, 33, 49, 55, 57],
+  impossible: [10, 18, 27, 28, 31, 32, 34, 37, 38, 48, 56, 58, 59, 60, 61]
+}
+const TOP = .3
+// category game: difficulty bands cover only the best-known half of a category (the far tail holds the stray songs)
+for (const [k, b] of Object.entries({ easy: [0, .1], medium: [.1, .2], hard: [.2, .3], expert: [.3, .4], impossible: [.4, .5] })) DIFFS[k].fband = b
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.d); show() }
   show()
 }
 pills('catDiffs', () => catDiff, v => catDiff = v, 'catNote', 'cnote')
+const UNOTE = { mixed: 'A random level every song', easy: 'All-time hits, today\'s top hits, modern and throwback hits', medium: 'Decades 80s–2020s, pop, party, TikTok, karaoke', hard: '70s, classic rock, hip-hop, R&B, EDM, soundtracks, Finnish hits', expert: '60s, punk, indie, soul, house, Eurovision, country', impossible: 'Nu metal, trance, drum & bass, K-pop, anime, Finnish niche' }
+let unlDiff = 'mixed'
+{ const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · best-known 30% of each category' }
+  $('unlDiffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; unlDiff = b.dataset.d; show() }; show() }
 
 const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best')) || {} } catch { return {} } }
 const bestPut = o => { try { localStorage.setItem('tenth-best', JSON.stringify(o)) } catch {} }
@@ -612,14 +660,16 @@ async function start(cfg) {
   try {
     diag = {}
     let all = []
-    for (const [k, i] of cfg.cats.entries()) all = all.concat(await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))))
+    const tiered = cfg.mode !== 'cats'
+    for (const [k, i] of (tiered ? [] : cfg.cats).entries()) all = all.concat(await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))))
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
     pool = all.sort((x, y) => y.sc - x.sc).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
+    if (tiered) { cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set()
     run = { rounds: [], label: cfg.label }
-    $('poolInfo').textContent = pool.length + ' songs · ' + cfg.label
+    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 62 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
     msg.textContent = ''; updHint()
     view('game')
@@ -629,8 +679,20 @@ async function start(cfg) {
   } finally { btns.forEach(b => b.disabled = false) }
 }
 const startCats = () => start({ mode: 'cats', diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · ' + DIFFS[catDiff].name })
+// pick a category for the coming round and load it (cached lists load instantly)
+let nextPick = null, poolKeys = new Set()
+const addKey = t => { const k = ck(t.title) + '|' + ck(t.artist); return poolKeys.has(k) ? false : (poolKeys.add(k), true) }
+function levelFor(n) { return cfgDiff === 'ramp' ? LEVELS[Math.min(n, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff }
+// pick a category of level d with enough songs; tries the tier's categories in random order
+async function pickFor(d, say) {
+  const order = TIERS[d].slice().sort(() => Math.random() - .5)
+  for (const c of order) { const list = await catTracks(c, say || (() => {})); if (list.length >= 5) return { d, c, list } }
+  if (d !== 'easy') return pickFor('easy', say)
+  throw new Error('No songs loaded. Try again in a few seconds.')
+}
+async function prepPick(say) { return (nextPick = await pickFor(levelFor(run.rounds.length), say)) }
 const startRun = () => start({ mode: 'run', diff: 'ramp', cats: BIG, top: 1e9, label: '5-song run' })
-const startEndless = () => start({ mode: 'endless', diff: 'mixed', cats: BIG, top: 1e9, label: 'Unlimited' })
+const startEndless = () => start({ mode: 'endless', diff: unlDiff, cats: BIG, top: 1e9, label: 'Unlimited · ' + DIFFS[unlDiff].name })
 const LIMIT = () => mode === 'endless' ? Infinity : ROUNDS
 $('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } startCats() }
 $('playRun').onclick = startRun
@@ -651,13 +713,14 @@ function runLine() {
   const endless = mode === 'endless'
   const at = endless ? run.rounds.length + (done ? 0 : 1) : Math.min(ROUNDS, run.rounds.length + (done ? 0 : 1))
   ri.append(endless ? 'Song ' + at + ' · ' : 'Song ' + at + ' of ' + ROUNDS + ' · ')
-  if (endless) { const dd = document.createElement('span'); dd.className = 'dtag d-' + curDiff; dd.textContent = DIFFS[curDiff].name; ri.append(dd, ' · ') }
+  if (endless && cfgDiff === 'mixed') { const dd = document.createElement('span'); dd.className = 'dtag d-' + curDiff; dd.textContent = DIFFS[curDiff].name; ri.append(dd, ' · ') }
+  if (curCat && !done) ri.append(curCat + ' · ')
   const b = document.createElement('b'); b.textContent = pts + ' pts'; ri.append(b)
   // progress strip
   const st = $('steps'); st.innerHTML = ''; st.classList.toggle('hide', endless)
   if (endless) return
   for (let i = 0; i < ROUNDS; i++) {
-    const r = run.rounds[i], isNow = !r && i === run.rounds.length
+    const r = run.rounds[i], isNow = !r && !done && i === run.rounds.length
     const key = r ? r.d : isNow ? curDiff : cfgDiff === 'ramp' ? LEVELS[i] : cfgDiff === 'mixed' ? '' : cfgDiff
     const li = document.createElement('li')
     li.className = (key ? 'd-' + key : '') + (r ? (r.win ? ' won' : ' lost') : isNow ? ' now' : '')
@@ -691,10 +754,10 @@ function showSummary() {
   } else if (mode === 'endless') {
     // best = most songs named in a row in one Unlimited game
     let row = 0, top = 0; for (const r of R) { row = r.win ? row + 1 : 0; top = Math.max(top, row) }
-    const best = bestGet(), prev = best.endless || 0
-    if (top > prev) { best.endless = top; bestPut(best) }
+    const bk = 'endless-' + cfgDiff, best = bestGet(), prev = best[bk] || 0
+    if (top > prev) { best[bk] = top; bestPut(best) }
     $('sumBest').textContent = top + ' in a row'
-    $('sumBestL').textContent = 'Best streak this game · record ' + Math.max(top, prev)
+    $('sumBestL').textContent = 'Best streak this game · ' + DIFFS[cfgDiff].name + ' record ' + Math.max(top, prev)
     $('sumBack').textContent = 'Back to start'; $('sumAgain').textContent = 'Play unlimited again'
   } else {
     $('sumBest').textContent = R.length ? Math.max(...R.map(r => r.pts)) + ' pts' : '–'
@@ -707,7 +770,7 @@ function showSummary() {
     const img = document.createElement('img'); img.src = r.t.thumb || ''; img.alt = ''
     const d = document.createElement('div'); d.className = 's'
     const b = document.createElement('b'); b.textContent = r.t.full + ' – ' + r.t.artist
-    const sp = document.createElement('span'); sp.textContent = (cfgDiff !== r.d ? DIFFS[r.d].name + ' · ' : '') + (r.win ? (r.tries === 1 ? 'First try' : 'Try ' + r.tries) + ' · ' + r.len + ' s' : (r.gave ? 'Gave up' : 'Missed'))
+    const sp = document.createElement('span'); sp.textContent = (cfgDiff !== r.d ? DIFFS[r.d].name + ' · ' : '') + (r.c ? r.c + ' · ' : '') + (r.win ? (r.tries === 1 ? 'First try' : 'Try ' + r.tries) + ' · ' + r.len + ' s' : (r.gave ? 'Gave up' : 'Missed'))
     d.append(b, sp)
     const pt = document.createElement('span'); pt.className = 'pts tnum'; pt.textContent = '+' + r.pts
     li.append(img, d, pt); $('sumList').append(li)
@@ -730,12 +793,13 @@ async function newRound() {
   stop()
   $('playBtn').classList.remove('win', 'bad')
   // difficulty for this round (Mixed picks one at random), then a song from that level's share of the pool
-  curDiff = cfgDiff === 'ramp' ? LEVELS[Math.min(run.rounds.length, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
+  if (mode !== 'cats') return tieredRound()
+  curDiff = cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
+  curCat = ''
   const D = DIFFS[curDiff]
   ladder = D.ladder; playStart = D.start
   let lo, hi
-  if (mode !== 'cats') { lo = Math.min(D.band[0], Math.max(0, pool.length - 30)); hi = Math.min(pool.length, D.band[1]) }
-  else { const n = pool.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
+  { const n = pool.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
   if (hi <= lo) { lo = 0; hi = pool.length }
   const span = hi - lo
   let idx = -1
@@ -744,6 +808,25 @@ async function newRound() {
   if (idx < 0) { for (let j = lo; j < hi; j++) used.delete(j); idx = lo + Math.floor(Math.random() * span) }
   used.add(idx)
   cur = pool[idx]
+  return playRound()
+}
+// run + Unlimited: song from the top 30% of a category picked for this round's level
+async function tieredRound() {
+  $('playBtn').disabled = true
+  let pk = nextPick && (cfgDiff === 'mixed' || nextPick.d === levelFor(run.rounds.length)) ? nextPick : null
+  if (!pk) { $('poolInfo').textContent = 'Loading the next song…'; try { pk = await prepPick() } catch (e) { $('poolInfo').textContent = e.message; return } }
+  nextPick = null
+  curDiff = pk.d; curCat = CATS[pk.c][0]
+  ladder = LADDER; playStart = '0'
+  pk.list.forEach(t => addKey(t) && pool.push(t))
+  const top = pk.list.slice(0, Math.min(pk.list.length, Math.max(30, Math.ceil(TOP * pk.list.length))))
+  const fresh = top.filter(t => !used.has('s' + t.id))
+  cur = (fresh.length ? fresh : top)[Math.floor(Math.random() * (fresh.length || top.length))]
+  used.add('s' + cur.id)
+  $('poolInfo').textContent = run.label + ' · ' + pool.length + ' songs to guess from'
+  return playRound()
+}
+async function playRound() {
   step = 0; hist = []; done = false
   offset = playStart === 'rand' ? Math.random() * Math.max(0, 29 - ladder[ladder.length - 1]) : 0
   cur.retried = false
@@ -751,7 +834,12 @@ async function newRound() {
   $('playBtn').disabled = true
   runLine()
   const me = cur
-  if (!cur.p) { try { const t = await dz('track/' + cur.id); cur.p = t.preview } catch {} }
+  try {
+    const t = await dz('track/' + cur.id)
+    if (t.preview) cur.p = t.preview
+    // playlists only list the main artist; the full record has every contributor
+    cur.feat = (t.contributors || []).map(c => c.name).filter(n => n && ck(n) !== ck(cur.artist))
+  } catch {}
   if (me !== cur) return
   if (!cur.p) {
     if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('verdict').textContent = ''; return }
@@ -766,6 +854,7 @@ async function newRound() {
   $('inputArea').classList.remove('hide'); $('result').classList.add('hide')
   render()
   $('guess').focus({ preventScroll: true })
+  if (mode !== 'cats' && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(pk => { if (!nextPick) nextPick = pk }).catch(() => {}) }
 }
 function render() {
   const len = ladder[Math.min(step, ladder.length - 1)]
@@ -853,7 +942,7 @@ function submitGuess(p) {
   if (!val) return
   const ok = p ? p.id === cur.id || same(p.title, cur.title) : same(val, cur.title)
   if (ok) { hist.push('win'); addGuess(hist.length - 1, p ? p.title + ' – ' + p.artist : val, 'win'); return finish(true) }
-  const sameArtist = p && same(p.artist, cur.artist)
+  const sameArtist = p && (same(p.artist, cur.artist) || (cur.feat || []).some(f => same(p.artist, f)))
   advance(sameArtist ? 'part' : 'miss', p ? p.title + ' – ' + p.artist : val, sameArtist ? 'Right artist' : '')
 }
 $('submit').onclick = () => { if (sugIdx >= 0) choose(sugList[sugIdx]); submitGuess(chosen) }
@@ -862,7 +951,7 @@ $('giveup').onclick = () => { if (done) return; hist.push('miss'); addGuess(hist
 function finish(win, why) {
   done = true; stop()
   const tries = hist.length
-  run.rounds.push({ t: cur, d: curDiff, win, tries, len: ladder[tries - 1], gave: why === 'Gave up', pts: win ? Math.round(100 * (ladder.length - tries + 1) / ladder.length) : 0 })
+  run.rounds.push({ t: cur, d: curDiff, c: curCat, win, tries, len: ladder[tries - 1], gave: why === 'Gave up', pts: win ? Math.round(100 * (ladder.length - tries + 1) / ladder.length) : 0 })
   runLine()
   $('next').textContent = run.rounds.length >= LIMIT() ? 'See summary' : 'Next song'
   stats.played++
@@ -874,7 +963,7 @@ function finish(win, why) {
   v.textContent = win ? (hist.length === 1 ? 'First try, ' + ladder[0] + ' s' : 'Got it in ' + hist.length + ' tries') : (why || 'Out of tries')
   $('cover').src = cur.cover || ''
   $('rTitle').textContent = cur.full
-  $('rArtist').textContent = cur.artist
+  $('rArtist').textContent = cur.artist + (cur.feat && cur.feat.length && !/feat|ft\./i.test(cur.full) ? ' (feat. ' + cur.feat.join(', ') + ')' : '')
   $('rLink').href = cur.link || '#'
   render()
   fx($('cover'), 'iris'); fx($('rMeta'), 'rise')
