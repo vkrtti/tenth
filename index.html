@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215223702'
+const BUILD = '20261215223841'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c12-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c13-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -748,7 +748,7 @@ async function limit(jobs, n) {
 }
 const MAX = 2500, PER_Q = 4, catCache = new Map()
 // every category keeps only its best-known half (min 60 songs): the long tail is songs almost nobody knows
-const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .6 * (rank / 1e6) + .4 * Math.min(hits, 6) / 6 }
+const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .85 * (rank / 1e6) + .15 * Math.min(hits, 6) / 6 }
 // Finnish categories keep their full list: Finnish hits are easier for this audience, so every band reaches twice as deep
 const keepHalf = (list, full) => { const l = list.slice().sort((a, b) => fame(b) - fame(a)); return full ? l : l.slice(0, Math.max(Math.min(60, l.length), Math.ceil(l.length * .5))) }
 // Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
@@ -875,14 +875,10 @@ const TIERS = {
 const FI_CATS = new Set([23, 24, 25, 26, 27, 28, 29, 30, 31])
 const UTIERS = Object.fromEntries(Object.entries(TIERS).map(([k, v]) => [k, v.filter(c => !FI_CATS.has(c))]))
 const rankOf = t => (t.sc || 0) % 1e6
-// fame on one scale: Deezer rank, raised for songs found on many playlists (a remaster's ID can rank low).
+// Deezer rank only: being on many genre playlists says nothing about fame (Sadus is on every thrash playlist,
+// rank 120k). A remaster ranked lower than its original is caught by the search check in checkSong.
 // Finnish songs count double: Deezer rank is worldwide, and Finland is a small market
-// the floor only keeps playlist staples out of Impossible; it never makes a song Easy
-const HIT_FLOOR = [0, 0, 0, 480000, 560000, 600000, 600000]
-const effRank = (t, r = rankOf(t)) => {
-  const h = Math.min(6, Math.floor((t.sc || 0) / 1e6))
-  return FI_CATS.has(t.c) ? Math.min(999999, Math.max(r * 2, HIT_FLOOR[h] * .7)) : Math.max(r, HIT_FLOOR[h])
-}
+const effRank = (t, r = rankOf(t)) => FI_CATS.has(t.c) ? Math.min(999999, r * 2) : r
 const bandOf = (list, d, c) => { const [lo, hi] = RBAND[d]; let l = list.filter(t => effRank(t) >= lo && effRank(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d)); return l }
 // one song from a list: a random artist first (not one heard in the last 8 songs), then one of their songs,
 // so a category full of Linkin Park or Skyrim tracks still rotates artists
