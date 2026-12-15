@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215032726'
+const BUILD = '20261215033001'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -444,7 +444,12 @@ const ck = (s, amp) => norm(s, amp).replace(/ /g, '')
 const vs = s => [...new Set([ck(s), ck(s, 'n'), ck(s, '')])]
 const has = (s, c) => vs(s).some(v => v.includes(c))
 const same = (a, b) => { const B = vs(b); return vs(a).some(v => B.includes(v)) }
-const key = t => norm(t.title_short || t.title) + '|' + norm(t.artist && t.artist.name)
+// same song, different spelling: "Wanna" = "Want to", "Rock 'n' Roll" = "Rock and Roll", small typos
+const SLANG = [[/\bwanna\b/g, 'want to'], [/\bgonna\b/g, 'going to'], [/\bgotta\b/g, 'got to'], [/\bgimme\b/g, 'give me'], [/\blemme\b/g, 'let me'], [/\btryna\b/g, 'trying to'], [/\bkinda\b/g, 'kind of'], [/\boutta\b/g, 'out of'], [/\bcuz\b|\bcos\b|\bcause\b/g, 'because'], [/\btil\b/g, 'until'], [/\bya\b/g, 'you'], [/\bu\b/g, 'you'], [/\bur\b/g, 'your'], [/\bluv\b/g, 'love'], [/\btho\b/g, 'though'], [/\bthru\b/g, 'through'], [/\bn\b/g, 'and'], [/\bin\b(?=\s|$)/g, 'in'], [/ing\b/g, 'in']]
+const canon = s => { let x = norm(s); for (const [r, v] of SLANG) x = x.replace(r, v); return x.replace(/ /g, '') }
+const lev = (a, b) => { if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c } return p[n] }
+const sameTitle = (a, b) => { const x = canon(a), y = canon(b); if (x === y) return true; const L = Math.max(x.length, y.length); return L >= 6 && lev(x, y) <= Math.max(1, Math.floor(L * .1)) }  // only used when the artist matches
+const key = t => canon(t.title_short || t.title) + '|' + norm(t.artist && t.artist.name)
 
 const cover = (m, px) => m ? 'https://cdn-images.dzcdn.net/images/cover/' + m + '/' + px + 'x' + px + '-000000-80-0-0.jpg' : ''
 const mk = (id, title, full, artist, m, sc, p) => ({ id, title, full, artist, m, sc, p, cover: cover(m, 500), thumb: cover(m, 120), link: 'https://www.deezer.com/track/' + id })
@@ -721,7 +726,7 @@ async function start(cfg) {
 const startCats = () => start({ mode: 'cats', diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · ' + DIFFS[catDiff].name })
 // pick a category for the coming round and load it (cached lists load instantly)
 let nextPick = null, poolKeys = new Set()
-const addKey = t => { const k = ck(t.title) + '|' + ck(t.artist); return poolKeys.has(k) ? false : (poolKeys.add(k), true) }
+const addKey = t => { const k = canon(t.title) + '|' + ck(t.artist); return poolKeys.has(k) ? false : (poolKeys.add(k), true) }
 function levelFor(n) { return cfgDiff === 'ramp' ? LEVELS[Math.min(n, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff }
 // pick a category of level d with enough songs; tries the tier's categories in random order
 async function pickFor(d, say) {
@@ -982,7 +987,7 @@ function submitGuess(p) {
   if (done) return
   const val = p ? p.title : $('guess').value.trim()
   if (!val) return
-  const ok = p ? p.id === cur.id || same(p.title, cur.title) : same(val, cur.title)
+  const ok = p ? p.id === cur.id || same(p.title, cur.title) || ((same(p.artist, cur.artist) || (cur.feat || []).some(f => same(p.artist, f))) && sameTitle(p.title, cur.title)) : same(val, cur.title) || sameTitle(val, cur.title)
   if (ok) { hist.push('win'); addGuess(hist.length - 1, p ? p.title + ' – ' + p.artist : val, 'win'); return finish(true) }
   const sameArtist = p && (same(p.artist, cur.artist) || (cur.feat || []).some(f => same(p.artist, f)))
   advance(sameArtist ? 'part' : 'miss', p ? p.title + ' – ' + p.artist : val, sameArtist ? 'Right artist' : '')
