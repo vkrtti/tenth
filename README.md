@@ -4,7 +4,11 @@ Name the song from a tenth of a second of audio. Three modes: a 5-song run (Easy
 
 - Play: https://vkrtti.github.io/tenth/
 - Audio: free 30-second Deezer previews, loaded with Deezer's public API (JSONP, no key, no server).
-- Each category searches Deezer for popular playlists, merges them, and keeps the up-to-2,500 songs that appear on the most lists.
+- Each category searches Deezer for on-topic playlists (by title), merges them, and keeps the best-known half; trending categories also take named artists' top tracks (DJ Mag Top 100).
+- Before a song plays it is checked: release year (dated categories), album genre (genre categories), and in runs and Unlimited its most popular version decides the level.
+- Difficulty in runs and Unlimited is worldwide fame (Deezer rank, lifted for songs found on many playlists); Finnish songs count double. A round never repeats an artist from the last 8 songs.
+- Unlimited is English-only: no Finnish songs; exceptions are listed super hits and big electronic hits.
+- Add `?audit` to the address to expose the song lists and filters in the browser console.
 - Stats are kept in your browser (localStorage).
 
 Single file: `index.html`. Open it via a web address (GitHub Pages or any static host), not straight from disk in an app preview, because some viewers block outside scripts.
