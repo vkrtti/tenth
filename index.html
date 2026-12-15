@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215223841'
+const BUILD = '20261215224311'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -810,6 +810,7 @@ async function catTracks(i, say) {
   let n = 0
   const lists = await limit([...ids].map(id => async () => { const r = await dz('playlist/' + id + '/tracks?limit=500'); say('Loading ' + name + ': ' + (++n) + ' of ' + ids.size + ' playlists'); return r }), 4)
   let raw = lists.flatMap(r => (r && r.data) || [])
+  await new Promise(r => setTimeout(r, 0))
   // trending categories also take named artists' current top tracks (DJ Mag Top 100 names)
   if (OPT(i).artists) {
     const tops = await limit(OPT(i).artists.map(a => async () => {
@@ -826,6 +827,7 @@ async function catTracks(i, say) {
   let out = clean(raw.sort((a, b) => score(b) - score(a)), score, i)
   // soundtrack categories keep songs whose movie, game or anime is known (drops stray chart songs too)
   if (SRC_CATS.has(i)) { const w = out.filter(t => t.src); if (w.length >= 80) out = w }
+  await new Promise(r => setTimeout(r, 0))
   if (CATS[i][3] === 'fi') out = fiOnly(out)
   // every other category is English-language: listed super hits and (in electronic ones) big hits excepted
   else {
@@ -863,7 +865,8 @@ const DIFFS = {
 for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
 // 5-song run and Unlimited: the level sets how famous the song is worldwide (Deezer rank, 0–1,000,000),
 // the same scale in every category. Harder levels also lean on more niche categories.
-const RBAND = { easy: [850000, 2e6], medium: [720000, 850000], hard: [600000, 720000], expert: [480000, 600000], impossible: [0, 480000] }
+// shifted toward well-known songs: Impossible still needs some real listeners (rank 420k+), not just a spot on a niche playlist
+const RBAND = { easy: [900000, 2e6], medium: [800000, 900000], hard: [700000, 800000], expert: [580000, 700000], impossible: [420000, 580000] }
 const TIERS = {
   easy:       [0, 1, 6, 5, 35, 15, 11, 12],
   medium:     [10, 13, 2, 14, 16, 34, 33, 17, 32, 8, 9],
@@ -879,7 +882,15 @@ const rankOf = t => (t.sc || 0) % 1e6
 // rank 120k). A remaster ranked lower than its original is caught by the search check in checkSong.
 // Finnish songs count double: Deezer rank is worldwide, and Finland is a small market
 const effRank = (t, r = rankOf(t)) => FI_CATS.has(t.c) ? Math.min(999999, r * 2) : r
-const bandOf = (list, d, c) => { const [lo, hi] = RBAND[d]; let l = list.filter(t => effRank(t) >= lo && effRank(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d)); return l }
+// memoized per list, level and mode: filtering a 2,500-song list with the language regexes on every pick made the page stutter
+const bandMemo = new WeakMap()
+const bandOf = (list, d, c) => {
+  let m = bandMemo.get(list); if (!m) bandMemo.set(list, m = new Map())
+  const key = d + (mode === 'endless' ? 'U' : '')
+  if (m.has(key)) return m.get(key)
+  const [lo, hi] = RBAND[d]; let l = list.filter(t => effRank(t) >= lo && effRank(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d))
+  m.set(key, l); return l
+}
 // one song from a list: a random artist first (not one heard in the last 8 songs), then one of their songs,
 // so a category full of Linkin Park or Skyrim tracks still rotates artists
 const peekSong = (list, skip = []) => {
@@ -963,7 +974,7 @@ const englishText = t => {
   return new Set(bare.split(/[^a-z]+/).filter(w => SHORTF.has(w))).size < 2
 }
 // category game: difficulty bands cover only the best-known half of a category (the far tail holds the stray songs)
-for (const [k, b] of Object.entries({ easy: [0, .1], medium: [.1, .24], hard: [.24, .44], expert: [.44, .7], impossible: [.7, 1] })) DIFFS[k].fband = b
+for (const [k, b] of Object.entries({ easy: [0, .08], medium: [.08, .18], hard: [.18, .32], expert: [.32, .5], impossible: [.5, .75] })) DIFFS[k].fband = b
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.d); show() }
@@ -1033,7 +1044,8 @@ async function warm() {
   const T = mode === 'endless' ? UTIERS : TIERS
   const lv = cfgDiff === 'ramp' || cfgDiff === 'mixed' ? LEVELS : [cfgDiff]
   const list = [...new Set(lv.flatMap(l => T[l]))]
-  await limit(list.map(c => async () => { if (mode !== 'cats') try { await catTracks(c, () => {}) } catch {} }), 2)
+  // one at a time with a pause between, so loading never makes the page stutter
+  for (const c of list) { if (mode === 'cats') break; try { await catTracks(c, () => {}) } catch {} await new Promise(r => setTimeout(r, 400)) }
   warming = false
 }
 async function prepPick(say) { return (nextPick = await pickFor(levelFor(run.rounds.length), say)) }
@@ -1171,7 +1183,9 @@ async function tieredRound() {
 // only where Deezer's tags are reliable and the playlists mix in other genres (Britney in Modern rock, Becky Hill in rap);
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
 const GENRES = { 3: [152, 85, 464], 5: [116, 165, 169], 14: [116, 165, 169], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
-const artistLang = new Map()
+const artistLang = new Map(), dKeys = new Map()
+// song keys of a decade list, built once (only from lists already loaded or saved)
+const decadeKeys = c => { if (dKeys.has(c)) return dKeys.get(c); const l = catCache.get(c) || cGet(c); if (!l) return new Set(); const k = new Set(l.map(x => canon(x.title) + '|' + ck(x.artist))); dKeys.set(c, k); return k }
 // last year of each decade category; only decades well before a category's start are compared (lists overlap at the edges: Titanium sits in 2000s playlists)
 const DECADE_END = { 8: 1969, 9: 1979, 10: 1989, 11: 1999, 12: 2009, 13: 2019 }
 // common English words: a title with one of them is clearly English ("Hips Don't Lie"); one without is unclear ("Zoblazo", "Bang")
@@ -1191,7 +1205,7 @@ async function checkSong(t, tr, d = curDiff) {
     // a song that is also on an older decade's list is older than its date says ("Losing My Religion" in Modern rock)
     if (o.min >= 2010) {
       const k = canon(t.title) + '|' + ck(t.artist)
-      for (let c = 8; c <= 13; c++) if (DECADE_END[c] < o.min - 5) { const l = catCache.get(c) || cGet(c); if (l && l.some(x => canon(x.title) + '|' + ck(x.artist) === k)) return 'year' }
+      for (let c = 8; c <= 13; c++) if (DECADE_END[c] < o.min - 5 && decadeKeys(c).has(k)) return 'year'
     }
   }
   // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
