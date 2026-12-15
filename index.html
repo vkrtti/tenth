@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215033021'
+const BUILD = '20261215033227'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -665,7 +665,7 @@ const UTIERS = {
   medium:     [3, 4, 5, 6, 7, 22, 44, 42, 41, 45],
   hard:       [2, 8, 16, 17, 19, 24, 25, 13, 23, 35, 36, 46, 43, 53, 54],
   expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 40, 33, 39],
-  impossible: [10, 27, 28, 32, 34, 38]
+  impossible: [10, 27, 28, 34, 38]
 }
 const UTOP = .5  // of the kept half = best-known 25%
 const ELECTRONIC = new Set([24, 25, 26, 27, 28])
@@ -712,7 +712,7 @@ async function start(cfg) {
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
     pool = all.sort((x, y) => y.sc - x.sc).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
-    if (tiered) { cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
+    if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set()
     run = { rounds: [], label: cfg.label }
