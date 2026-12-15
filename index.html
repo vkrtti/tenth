@@ -166,6 +166,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .guesses .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:rgba(255,255,255,0.06);flex:none}
 .guesses .miss .n{background:var(--bad);color:var(--on)}.guesses .part .n{background:none;box-shadow:inset 0 0 0 2px var(--acc)}.guesses .skip .n{background:var(--panel)}
 .guesses .win{background:rgba(29,185,84,.14);border-color:var(--acc)}.guesses .win .n{background:var(--acc);color:var(--on)}
+.guesses .tag{flex:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(245,197,66,.16);color:#f5c542}
+.guesses .part .n{box-shadow:inset 0 0 0 2px #f5c542}
 .guesses .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* feedback motion (Guessable-style: attempts land, rungs open, cover irises in) */
 .land{animation:land .28s ease-out}
@@ -358,7 +360,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215030630'
+const BUILD = '20261215030739'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -820,15 +822,17 @@ au.onerror = async () => {
 // restart a CSS animation class on an element
 const fx = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c) }
 // fill attempt slot i
-function addGuess(i, text, cls) {
+function addGuess(i, text, cls, tag) {
   const li = $('guesses').children[i]; if (!li) return
   li.className = cls || 'skip'
   li.querySelector('.t').textContent = text
+  li.querySelector('.tag')?.remove()
+  if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; li.append(t) }
   fx(li, 'land')
 }
-function advance(kind, text) {
+function advance(kind, text, tag) {
   hist.push(kind)
-  addGuess(hist.length - 1, text, kind)
+  addGuess(hist.length - 1, text, kind, tag)
   if (kind === 'miss' || kind === 'part') fx($('guess'), 'shake')
   if (kind === 'miss') fx($('playBtn'), 'bad')
   if (hist.length >= ladder.length) return finish(false)
@@ -841,7 +845,7 @@ function submitGuess(p) {
   const ok = p ? p.id === cur.id || same(p.title, cur.title) : same(val, cur.title)
   if (ok) { hist.push('win'); addGuess(hist.length - 1, p ? p.title + ' – ' + p.artist : val, 'win'); return finish(true) }
   const sameArtist = p && same(p.artist, cur.artist)
-  advance(sameArtist ? 'part' : 'miss', (p ? p.title + ' – ' + p.artist : val) + (sameArtist ? ' (right artist)' : ''))
+  advance(sameArtist ? 'part' : 'miss', p ? p.title + ' – ' + p.artist : val, sameArtist ? 'Right artist' : '')
 }
 $('submit').onclick = () => { if (sugIdx >= 0) choose(sugList[sugIdx]); submitGuess(chosen) }
 $('skip').onclick = () => { if (!done) advance('skip', 'Skipped') }
