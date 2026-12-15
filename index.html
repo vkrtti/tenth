@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215214233'
+const BUILD = '20261215215147'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c8-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c9-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -722,7 +722,7 @@ const GROUPS = [
  ['Coming soon', [36,37,38,39]]
 ]
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-$('groups').innerHTML = GROUPS.map(([g, ids]) => '<div class="grp"><h3>' + esc(g) + '</h3><div class="chips">' + ids.map(i => OPT(i).soon ? '<button type="button" disabled aria-disabled="true" title="Coming soon">' + esc(CATS[i][0]) + ' <small>soon</small></button>' : '<button type="button" data-i="' + i + '" aria-pressed="false">' + esc(CATS[i][0]) + '</button>').join('') + '</div></div>').join('')
+$('groups').innerHTML = GROUPS.map(([g, ids]) => '<div class="grp"><h3>' + esc(g) + '</h3><div class="chips">' + ids.map(i => OPT(i).soon ? '<button type="button" disabled title="Coming soon">' + esc(CATS[i][0]) + '</button>' : '<button type="button" data-i="' + i + '" aria-pressed="false">' + esc(CATS[i][0]) + '</button>').join('') + '</div></div>').join('')
 
 const pick = new Set()
 const updHint = () => {
@@ -906,7 +906,7 @@ const NON_EN_ARTISTS = new Set(['bad bunny','karol g','j balvin','ozuna','daddy 
   // French and German rap, K-pop groups that sing mostly in Korean
   'la feve','timal','bigflo and oli','bigflo oli','mous k','jungle jack','alpha wann','la mano 19','gazo','werenoi','sdm','zola','hamza','niska','koba lad','leto','heuss lenfoire','naps','tayc','dadju','lacrim','rohff','alonzo','soprano','maes','kaaris','freeze corleone','ziak','luv resval','jrk 19','green montana','tiakola','gims','ninho','plk','vald','nekfeu','lomepal','josman','laylow','djadja dinaz','dinos','sch','jul','pnl','damso','booba','orelsan','aya nakamura','yame','theodora','hatik','franglish','kerchak','mister v','bushido','sido','ufo361','luciano','raf camora','bonez mc','gzuz','shindy','haftbefehl','loredana','nimo','pashanim','sentino','miksu macloud','stray kids','enhypen','ateez','seventeen','tomorrow x together','txt','nct 127','nct dream','nct','exo','twice','itzy','aespa','ive','le sserafim','newjeans','babymonster','nmixx','kiss of life','illit','zerobaseone','riize','boynextdoor','treasure','monsta x','got7','shinee','super junior','big bang','bigbang','red velvet','mamamoo','gidle','i dle','stayc','kep1er','the boyz','p1harmon','xikers','tws','kickflip','meovv','izna','hearts2hearts'])
 // strong words count alone; short ambiguous ones (la, de, y, mi…) need two different ones
-const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|vida|siempre|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
+const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz|au|aux|du|des|sur|noir|noire|italien|bébé|bebe|mauvais|toujours|jamais|rien|encore|ici|tout|pourquoi|comme|reste|vie|nuit|coeur|cœur|chez|elle|ils|nous|frero|mama mia|habibi|wallah|sah|veces|tantas|tanto|siempre|nunca|contigo|conmigo|dime|ven|dame|mami|papi|bebe|mucho|nena|caliente|perreo|reggaeton)([^a-z]|$)/
 const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','non','ja','ei','et','est','mon','der','die','das','mit','eu','me','es'])
 // English songs only. Exceptions: listed super hits, and in electronic categories any non-English
 // track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
@@ -945,7 +945,7 @@ const pills = (id, get, set, noteId, noteKey) => {
 pills('catDiffs', () => catDiff, v => catDiff = v, 'catNote', 'cnote')
 const UNOTE = { mixed: 'A random level every song', easy: 'The biggest hits worldwide', medium: 'Big hits most people know', hard: 'Well-known songs', expert: 'Genre favourites and album tracks', impossible: 'Deep cuts and niche genres' }
 let unlDiff = 'mixed', runDiff = 'ramp'
-const RNOTE = { ramp: 'Gets harder every song: Easy → Impossible, each round from a more niche category.', mixed: 'A random difficulty every song.', easy: 'All 5 songs at Easy.', medium: 'All 5 songs at Medium.', hard: 'All 5 songs at Hard.', expert: 'All 5 songs at Expert.', impossible: 'All 5 songs at Impossible.' }
+const RNOTE = { ramp: 'Gets harder every song: Easy → Impossible.', mixed: 'A random difficulty every song.', easy: 'All 5 songs at Easy.', medium: 'All 5 songs at Medium.', hard: 'All 5 songs at Hard.', expert: 'All 5 songs at Expert.', impossible: 'All 5 songs at Impossible.' }
 { const show = () => { document.querySelectorAll('#runDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === runDiff)); $('runNote').textContent = RNOTE[runDiff] }
   $('runDiffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; runDiff = b.dataset.d; show() }; show() }
 { const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · English-language songs only' }
@@ -1136,7 +1136,9 @@ async function tieredRound() {
   return playRound()
 }
 // Deezer album genres that fit a category (85 Alternative, 106 Electro, 113 Dance, 116 Rap/Hip Hop, 152 Rock, 165 R&B, 464 Metal)
-const GENRES = { 2: [152, 85, 464], 3: [152, 85, 464], 4: [464, 152, 85], 5: [116, 165], 7: [116, 165], 14: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113], 24: [116], 25: [152, 85, 464], 26: [464, 152, 85] }
+// only where Deezer's tags are reliable and the playlists mix in other genres (Britney in Modern rock, Becky Hill in rap);
+// classic and Finnish albums are often tagged Pop, so those categories aren't checked
+const GENRES = { 3: [152, 85, 464], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
 const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re-?recorded|greatest hits|best of|the essential|anthology|the collection/i
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr) {
