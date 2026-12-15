@@ -551,9 +551,9 @@ const DIFFS = {
   mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round, Easy to Impossible', cnote: 'A random difficulty every round, Easy to Impossible' },
   easy:       { name: 'Easy',       cats: [50, 52, 0], top: 700,  frac: .3, ladder: [0.5, 1, 2, 4, 8, 16],      start: '0',    note: 'The ~700 biggest hits · 0.5 s → 16 s · 6 tries', cnote: 'Best-known 30% of the songs · 0.5 s → 16 s · 6 tries' },
   medium:     { name: 'Medium',     cats: [50, 51, 52], top: 2000, frac: .6, ladder: [0.1, 0.5, 1, 2, 4, 8, 16], start: '0',    note: '~2,000 hits · 0.1 s → 16 s · 7 tries', cnote: 'Best-known 60% of the songs · 0.1 s → 16 s · 7 tries' },
-  hard:       { name: 'Hard',       cats: BIG, top: 4000, frac: 1,  ladder: [0.1, 0.5, 1, 2, 4],          start: '0',    note: '~4,000 songs from every big mix · 0.1 s → 4 s · 5 tries', cnote: 'Every song · 0.1 s → 4 s · 5 tries' },
-  expert:     { name: 'Expert',     cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.3, 0.6, 1, 2],        start: 'rand', note: 'Every big-mix song · 0.1 s → 2 s · random start point', cnote: 'Every song · 0.1 s → 2 s · random start point' },
-  impossible: { name: 'Impossible', cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.2, 0.4, 0.7, 1],      start: 'rand', note: 'Every big-mix song · 0.1 s → 1 s · random start point', cnote: 'Every song · 0.1 s → 1 s · random start point' }
+  hard:       { name: 'Hard',       cats: BIG, top: 4000, frac: 1,  ladder: [0.1, 0.3, 1, 2, 4, 8, 16],   start: '0',    note: '~4,000 songs · 0.1 s → 16 s · 7 tries, slower steps', cnote: 'Every song · 0.1 s → 16 s · 7 tries, slower steps' },
+  expert:     { name: 'Expert',     cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.3, 0.7, 1.5, 3, 7, 15], start: 'rand', note: 'Every song · 0.1 s → 15 s · random start point', cnote: 'Every song · 0.1 s → 15 s · random start point' },
+  impossible: { name: 'Impossible', cats: BIG, top: 1e9,  frac: 1,  ladder: [0.1, 0.2, 0.5, 1, 3, 7, 15], start: 'rand', note: 'Every song · 0.1 s → 15 s · random start, tiny first steps', cnote: 'Every song · 0.1 s → 15 s · random start, tiny first steps' }
 }
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
@@ -669,7 +669,7 @@ async function newRound() {
   used.add(idx)
   cur = pool[idx]
   step = 0; hist = []; done = false
-  offset = playStart === 'rand' ? Math.random() * 12 : 0
+  offset = playStart === 'rand' ? Math.random() * Math.max(0, 29 - ladder[ladder.length - 1]) : 0
   cur.retried = false
   au.removeAttribute('src')
   $('playBtn').disabled = true
