@@ -817,7 +817,11 @@ $('guess').oninput = () => {
   // rank: exact title, title starts with it, word in title, artist match; shorter titles first
   const c = q.replace(/ /g, '')
   const rank = t => { const n = norm(t.title), K = vs(t.title); return n === q || K.includes(c) ? 0 : n.startsWith(q) || K.some(k => k.startsWith(c)) ? 1 : n.includes(' ' + q) ? 2 : has(t.title, c) ? 3 : 4 }
-  sugList = pool.filter(t => has(t.title, c) || has(t.artist, c) || has(t.title + ' ' + t.artist, c))
+  // short searches match from the start of a word only, so "rnb" doesn't hit "BurnBridges"
+  const words = x => vs(x).concat(norm(x).split(' '), norm(x, 'n').split(' '))
+  const short = c.length < 4
+  const hit = x => short ? words(x).some(w => w.startsWith(c)) : has(x, c)
+  sugList = pool.filter(t => hit(t.title) || hit(t.artist) || (!short && has(t.title + ' ' + t.artist, c)))
     .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2])
   sugIdx = -1
   const box = $('sugs'); box.innerHTML = ''
