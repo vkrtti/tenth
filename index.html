@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tenth — song guessing game</title>
-<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 50 categories, free Deezer previews.">
+<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 55 categories, free Deezer previews.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -68,7 +68,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <svg class="doodle" style="left:30%;bottom:4%;width:70px" viewBox="0 0 80 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 30c10-20 18-20 22 0s14 6 18-8 12-14 18 4M60 20l6 8 6-10"/></svg>
   <div>
     <h1>One tenth of a second</h1>
-    <p>That's all you hear at first. Name the song, or skip to hear a little more. Unlimited rounds across 50 categories.</p>
+    <p>That's all you hear at first. Name the song, or skip to hear a little more. Unlimited rounds across 55 categories.</p>
     <button class="split" id="random"><span>Play random category</span><em aria-hidden="true">›</em></button>
     <a class="ghost" href="#pick">Choose categories</a>
     <div id="msg" role="status"></div>
@@ -350,9 +350,16 @@ const CATS = [
  ['Christmas', ['christmas songs','christmas hits','christmas classics','xmas']],
  ['Finnish hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot']],
  ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot']],
- ['Swedish & Nordic', ['swedish hits','svenska hits','nordic hits','svenska klassiker']]
+ ['Swedish & Nordic', ['swedish hits','svenska hits','nordic hits','svenska klassiker']],
+ // big mixes: 8 searches each, so ~30 playlists feed one category
+ ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
+ ['Throwback mix', ['80s 90s 2000s hits','throwback hits','throwback party','90s 2000s hits','80s 90s hits','nostalgia hits','retro hits','best of 80s 90s 00s']],
+ ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','biggest hits 2015','pop hits 2019']],
+ ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','metal classics']],
+ ['All-time hip-hop & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']]
 ]
 const GROUPS = [
+ ['Big mixes', [50,51,52,53,54]],
  ['Decades', [0,1,2,3,4,5,6,7]],
  ['Rock', [8,9,10,11,12,13,14,15]],
  ['Hip-hop & soul', [16,17,18,19,20,21]],

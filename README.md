@@ -1,6 +1,6 @@
 # Tenth: song guessing game
 
-Name the song from a tenth of a second of audio. Unlimited rounds, 50 categories.
+Name the song from a tenth of a second of audio. Unlimited rounds, 55 categories.
 
 - Play: https://vkrtti.github.io/tenth/
 - Audio: free 30-second Deezer previews, loaded with Deezer's public API (JSONP, no key, no server).
