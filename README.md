@@ -1,6 +1,6 @@
 # Tenth: song guessing game
 
-Name the song from a tenth of a second of audio. Three modes: a 5-song run (Easy to Impossible), endless Unlimited (random difficulty), and 5-song games from 36 categories (plus 4 coming soon).
+Name the song from a tenth of a second of audio. Three modes: a 5-song run (Easy to Impossible), endless Unlimited (random difficulty), and 5-song games from 37 categories (plus 4 coming soon).
 
 - Play: https://vkrtti.github.io/tenth/
 - Audio: free 30-second Deezer previews, loaded with Deezer's public API (JSONP, no key, no server).

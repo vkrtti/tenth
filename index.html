@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0f0d0d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23191414'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231DB954'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23191414'/%3E%3C/svg%3E">
 <meta property="og:title" content="Tenth — name the song from 0.1 s">
-<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 36 categories.">
+<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 37 categories.">
 <meta property="og:type" content="website">
 <title>Tenth — song guessing game</title>
-<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 36 categories, free Deezer previews.">
+<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 37 categories, free Deezer previews.">
 <link rel="preload" href="fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215230042'
+const BUILD = '20261215231349'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c14-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c15-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -667,10 +667,10 @@ const CATS = [
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','rock hits'], 0, 0, { must: /rock/i }],
  ['Modern rock & metal', ['modern rock','modern metal','rock hits 2020s','new rock','metalcore hits','alternative rock 2020s','rock 2025','modern rock hits'], 0, 0, { min: 2010, artists: ROCK_NOW, must: /rock|metal|core|alt|emo|punk/i }],
  ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i }],
- ['All-time rap & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb'], 0, 0, { must: /rap|hip.?hop|r&b|rnb|r ?n ?b/i }],
+ ['All-time rap', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rap hits','90s hip hop','2000s hip hop','rap anthems','best hip hop of all time'], 0, 0, { must: /rap|hip.?hop/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 6-7 today
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
- ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i }],
+ ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 8-13 decades
  ['60s hits', ['60s hits','sixties classics','60s pop','60s rock'], 0, 0, { min: 1958, must: /60|sixties/i }],
  ['70s hits', ['70s hits','seventies classics','70s rock','70s pop'], 0, 0, { min: 1968, must: /70|seventies/i }],
@@ -679,7 +679,7 @@ const CATS = [
  ['2000s hits', ['2000s hits','00s pop','2000s party','noughties'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
  ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
  // 14-16 pop & hip-hop
- ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { must: /hip.?hop|rap/i }],
+ ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { must: /hip.?hop|rap/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  ['Pop divas', ['pop divas','female pop hits','girl power','divas'], 0, 0, { must: /diva|female|girl|women|woman|queen|ladies/i }],
  ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits'], 0, 0, { must: /boy|girl|band|group/i }],
  // 17-22 electronic
@@ -708,11 +708,13 @@ const CATS = [
  ['Movie soundtracks', ['movie soundtrack hits','songs from movies','film soundtracks','movie songs'], 0, 0, { soon: 1 }],
  ['Disney soundtracks', ['disney hits','disney songs','disney classics','disney soundtracks'], 0, 0, { soon: 1 }],
  ['Video game music', ['video game music','gaming soundtrack','game soundtracks','video game songs'], 0, 0, { soon: 1 }],
- ['Anime openings', ['anime openings','anime songs','anime hits','anime opening'], 0, 0, { soon: 1 }]
+ ['Anime openings', ['anime openings','anime songs','anime hits','anime opening'], 0, 0, { soon: 1 }],
+ // 40: added later, so earlier numbers (and saved song lists) stay the same
+ ['All-time R&B', ['rnb classics','throwback rnb','90s rnb','2000s rnb','r&b hits','best rnb songs of all time','rnb slow jams','neo soul classics'], 0, 0, { must: /r&b|rnb|r ?n ?b|slow jam|soul/i }]
 ]
 const OPT = i => CATS[i][4] || {}
 const GROUPS = [
- ['Big mixes', [0,1,2,3,4,5]],
+ ['Big mixes', [0,1,2,3,4,5,40]],
  ['Today', [6,7]],
  ['Decades', [8,9,10,11,12,13]],
  ['Pop & hip-hop', [14,15,16]],
@@ -807,7 +809,7 @@ async function catTracks(i, say) {
   const ids = new Set()
   // a playlist must be on topic by its title ("Modern Hits" doesn't feed Modern rock & metal)
   const must = OPT(i).must
-  for (const r of found) for (const pl of ((r && r.data) || []).filter(p => p && p.id && !(p.nb_tracks < 25) && (!must || must.test(p.title || ''))).slice(0, PER_Q)) ids.add(pl.id)
+  for (const r of found) for (const pl of ((r && r.data) || []).filter(p => p && p.id && !(p.nb_tracks < 25) && (!must || must.test(p.title || '')) && !(OPT(i).not && OPT(i).not.test(p.title || ''))).slice(0, PER_Q)) ids.add(pl.id)
   let n = 0
   const lists = await limit([...ids].map(id => async () => { const r = await dz('playlist/' + id + '/tracks?limit=500'); say('Loading ' + name + ': ' + (++n) + ' of ' + ids.size + ' playlists'); return r }), 4)
   let raw = lists.flatMap(r => (r && r.data) || [])
@@ -869,9 +871,9 @@ for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', ca
 // shifted toward well-known songs: Impossible still needs some real listeners (rank 420k+), not just a spot on a niche playlist
 const RBAND = { easy: [900000, 2e6], medium: [800000, 900000], hard: [700000, 800000], expert: [580000, 700000], impossible: [420000, 580000] }
 const TIERS = {
-  easy:       [0, 1, 6, 5, 35, 15, 10, 11, 12, 13],
+  easy:       [0, 1, 6, 5, 40, 35, 15, 10, 11, 12, 13],
   medium:     [0, 1, 6, 10, 11, 12, 13, 2, 14, 16, 34, 33, 35, 32, 9],
-  hard:       [2, 3, 4, 5, 7, 8, 9, 14, 16, 17, 32, 33, 34, 23],
+  hard:       [2, 3, 4, 5, 40, 7, 8, 9, 14, 16, 17, 32, 33, 34, 23],
   expert:     [3, 4, 7, 8, 9, 17, 18, 20, 22, 24, 25, 23, 31],
   impossible: [4, 7, 17, 18, 19, 20, 21, 22, 26, 27, 30, 24, 25, 3]
 }
@@ -1010,7 +1012,7 @@ async function start(cfg) {
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; recentC = []; yearSkips = 0
     run = { rounds: [], label: cfg.label }
-    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 36 categories' : pool.length + ' songs · ' + cfg.label
+    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 37 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
     msg.textContent = ''; updHint()
     view('game')
@@ -1200,7 +1202,8 @@ async function tieredRound() {
 // Deezer album genres that fit a category (85 Alternative, 106 Electro, 113 Dance, 116 Rap/Hip Hop, 152 Rock, 165 R&B, 464 Metal)
 // only where Deezer's tags are reliable and the playlists mix in other genres (Britney in Modern rock, Becky Hill in rap);
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
-const GENRES = { 3: [152, 85, 464], 5: [116, 165, 169], 14: [116, 165, 169], 4: [464, 152, 85], 7: [116, 165], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
+// rap categories take Rap/Hip Hop albums only (R&B has its own category); R&B takes R&B, Soul & Funk and Pop (much R&B is tagged Pop)
+const GENRES = { 3: [152, 85, 464], 5: [116], 14: [116], 40: [165, 169, 132], 4: [464, 152, 85], 7: [116], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
 const artistLang = new Map(), dKeys = new Map()
 // song keys of a decade list, built once (only from lists already loaded or saved)
 const decadeKeys = c => { if (dKeys.has(c)) return dKeys.get(c); const l = catCache.get(c) || cGet(c); if (!l) return new Set(); const k = new Set(l.map(x => canon(x.title) + '|' + ck(x.artist))); dKeys.set(c, k); return k }
