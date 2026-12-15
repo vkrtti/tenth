@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0f0d0d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23191414'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231DB954'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23191414'/%3E%3C/svg%3E">
 <meta property="og:title" content="Tenth — name the song from 0.1 s">
-<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 62 categories.">
+<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 36 categories.">
 <meta property="og:type" content="website">
 <title>Tenth — song guessing game</title>
-<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 62 categories, free Deezer previews.">
+<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 36 categories, free Deezer previews.">
 <link rel="preload" href="fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -239,6 +239,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 #verdict.win{color:var(--acc)}#verdict.lose{color:var(--bad)}
 #rTitle{font-weight:600;font-size:22px;line-height:1.2;display:block}
 #rArtist{color:var(--dim)}
+#rSrc{display:block;color:var(--dim);font-size:14px;margin-top:2px}#rSrc:empty{display:none}
 .reveal a{font-size:14px;color:var(--ink)}
 @media(max-width:820px){.game{grid-template-columns:1fr}.game>div+div{border-left:0;border-top:1px solid var(--line)}.game>div{padding:22px}#playBtn{width:140px;height:140px}#playBtn i{width:80px;height:80px}}
 </style>
@@ -256,7 +257,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <div id="result" class="hide" style="margin-bottom:18px" aria-live="polite">
       <div class="reveal">
         <img id="cover" alt="">
-        <div id="rMeta"><p id="verdict"></p><b id="rTitle"></b><span id="rArtist"></span><br><a id="rLink" href="#" target="_blank" rel="noopener">Open on Deezer</a></div>
+        <div id="rMeta"><p id="verdict"></p><b id="rTitle"></b><span id="rArtist"></span><span id="rSrc"></span><br><a id="rLink" href="#" target="_blank" rel="noopener">Open on Deezer</a></div>
       </div>
       <div class="acts">
         <button class="btn" id="full">Play song</button>
@@ -333,6 +334,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .chips button{min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;background:rgba(255,255,255,.06);border:1px solid transparent;display:flex;align-items:center;gap:8px}
 .chips button::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}
 .chips button:hover{background:rgba(255,255,255,.12)}
+.chips button:disabled{opacity:.55;cursor:not-allowed}.chips button:disabled:hover{background:rgba(255,255,255,.06)}.chips small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
 .chips button[aria-pressed=true]{background:rgba(29,185,84,.16);border-color:var(--acc)}
 .chips button[aria-pressed=true]::before{background:var(--acc)}
 .foot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);border-top:1px solid var(--line)}
@@ -394,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215041228'
+const BUILD = '20261215211613'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -407,6 +409,7 @@ const au = $('au')
 let pool = [], order = [], cur = null, step = 0, ladder = [], hist = [], done = false, offset = 0, stopT = null, sugIdx = -1, sugList = []
 let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 // game modes: 'run' = 5 songs Easy to Impossible, 'endless' = Unlimited (random difficulty), 'cats' = 5 songs from picked categories
+let yearSkips = 0, recentA = []
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
 let fails = 0, curCat = ''
@@ -468,11 +471,165 @@ const lev = (a, b) => { if (a === b) return 0; const m = a.length, n = b.length;
 const sameTitle = (a, b) => { const x = canon(a), y = canon(b); if (x === y) return true; const L = Math.max(x.length, y.length); return L >= 6 && lev(x, y) <= Math.max(1, Math.floor(L * .1)) }  // only used when the artist matches
 const key = t => canon(t.title_short || t.title) + '|' + norm(t.artist && t.artist.name)
 
+// ---------- guess the source: movie, musical, anime or game ----------
+// soundtrack categories also accept the source as the answer; it comes from the Deezer album
+// ("Frozen (Original Motion Picture Soundtrack)" → Frozen), a "(from …)" note in the title, or a short list of famous songs
+const SRC_CATS = new Set([36, 37, 38, 39])
+const SRC_GROUP = { 36: 'M', 37: 'M', 38: 'G', 39: 'A' }
+const SRC_KIND = { 36: 'Movie', 37: 'Movie', 38: 'Game', 39: 'Anime' }
+const tk = s => (s || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '')
+const SRC_HAND = {}
+for (const [kind, src, titles] of [
+  // anime songs are mostly released as singles, so their album says nothing
+  ['A', 'Jujutsu Kaisen', 'Kaikai Kitan|SPECIALZ|Where Our Blue Is|Ao no Sumika|LOST IN PARADISE|Lost in Paradise|VIVID VICE|Hana ni Natte|Shine Shine|Kaikai Kitan TV Size'],
+  ['A', 'Chainsaw Man', 'KICK BACK|IRIS OUT|Jane Doe|in the pool'],
+  ['A', 'Tokyo Ghoul', 'Unravel|Asphyxia|Katharsis|Glassy Sky'],
+  ['A', 'Dandadan', 'Otonoke|On The Way|革命道中 - On The Way|Kakumei Dochu|Doukashiteru'],
+  ['A', 'Mashle', 'Bling-Bang-Bang-Born'],
+  ['A', 'Naruto', 'Blue Bird|Silhouette|Wind@akeboshi|GO!!!|Sign@flow|Haruka Kanata|Diver@nico|Kanashimi wo Yasashisa ni|Hero\'s Come Back!!@nobodyknows|Closer@inoue|Seishun Kyousoukyoku|Lovers@7!!'],
+  ['A', 'My Hero Academia', 'The Day|Peace Sign|Odd Future|Make my story|Polaris@blue encount|ODD FUTURE|Star Marker|Sora ni Utaeba|You Say Run'],
+  ['A', 'Demon Slayer', 'Gurenge|Zankyosanka|Kizuna No Kiseki|Akeboshi@lisa|Homura@lisa|Shirogane@lisa|Mukanjyo|Kamado Tanjiro no Uta|Koi Kogare'],
+  ['A', 'Black Clover', 'Black Catcher|Haruka Mirai|Sky & Blue|Guess Who Is Back@koso|Black Rover'],
+  ['A', 'Oshi no Ko', 'アイドル|Idol@yoasobi|Fatal@gemn|Burning@hitsujibungaku'],
+  ['A', 'My Deer Friend Nokotan', 'シカ色デイズ|Shikairo Days'],
+  ['A', 'Sword Art Online', 'Crossing Field|ADAMAS|Ignite@aoi|Innocence@aoi|Resister@asca'],
+  ['A', 'Attack on Titan', 'Guren no Yumiya|Shinzou wo Sasageyo!|Shinzou wo Sasageyo|The Rumbling|Boku no Sensou|Jiyuu no Tsubasa|Red Swan|Akuma no Ko|Under the Tree|Ashes on The Fire|YOUSEEBIGGIRL/T:T|Vogel im Käfig|Call of Silence|Attack on Titan'],
+  ['A', 'Neon Genesis Evangelion', 'A Cruel Angel\'s Thesis|Zankoku na Tenshi no These|Fly Me to the Moon|Komm, süsser Tod'],
+  ['A', 'Cowboy Bebop', 'Tank!|The Real Folk Blues'],
+  ['A', 'Dragon Ball', 'Cha-La Head-Cha-La|CHA-LA HEAD-CHA-LA|Dan Dan Kokoro Hikareteku|Makafushigi Adventure!|Limit Break x Survivor|Genkai Toppa x Survivor|Ultimate Battle'],
+  ['A', 'One Piece', 'We Are!|We Are|Overtaken@kohei|We Go!|Hope@namie|Us!@hiroshi|Memories@maki|Wake Up!@aaa|The Peak@sekai'],
+  ['A', 'Fullmetal Alchemist', 'Again@yui|Period@chemistry|Golden Time Lover|Hologram@nico|Rain@sid|Melissa@porno|Brothers@vic'],
+  ['A', 'Your Lie in April', 'Hikaru Nara|Nanairo Symphony'],
+  ['A', 'Spy x Family', 'Mixed Nuts|Kura Kura|SOUVENIR@bump|Comedy@gen hoshino|Souvenir@bump'],
+  ['A', 'Fire Force', 'Inferno@mrs|MAYDAY@coldrain|Mayday@coldrain'],
+  ['A', 'Bleach', 'Asterisk@orange range|Ichirin no Hana|Number One@shiro|Scar@yoshio|D-tecnoLife|Velonica'],
+  ['A', 'Death Note', 'The World@nightmare|What\'s Up, People?!|Alumina'],
+  ['A', 'Haikyu!!', 'Imagination@spyair|Fly High!!|Ah Yeah!!|Hikari Are|Phoenix@burnout/league/cailin|Kiss Me@rem|Orange@spyair'],
+  ['A', 'Hunter x Hunter', 'Departure!|departure !|Hunting for Your Dream'],
+  ['A', 'Tokyo Revengers', 'Cry Baby'],
+  ['A', 'JoJo\'s Bizarre Adventure', 'Sono Chi no Sadame|Great Days@karen|Bloody Stream|Fighting Gold|Chase@batta|Il vento d\'oro|Roundabout@yes|Stand Proud|Traitor\'s Requiem'],
+  ['A', 'One Punch Man', 'The Hero!!|THE HERO!! ~Ikareru Kobushi ni Hi wo Tsukero~'],
+  ['A', 'Dr. Stone', 'Good Morning World!'],
+  ['A', 'Mob Psycho 100', '99@mob|99.9@mob'],
+  ['A', 'Code Geass', 'Colors@flow|COLORS@flow|Kaidoku Funou'],
+  ['A', 'Frieren', 'Yuusha|勇者|Anytime Anywhere@milet|Haru@yorushika'],
+  ['A', 'Solo Leveling', 'LEveL|ReawakeR'],
+  ['A', 'Bocchi the Rock!', 'Seishun Complex|Guitar, Loneliness and Blue Planet'],
+  ['A', 'Kaguya-sama: Love Is War', 'Love Dramatic'],
+  ['A', 'Akame ga Kill!', 'Skyreach'],
+  ['A', 'Steins;Gate', 'Hacking to the Gate'],
+  ['A', 'Toradora!', 'Pre-Parade'],
+  ['A', 'Kill la Kill', 'Sirius@eir|Ambiguous@garnidelia'],
+  ['A', 'Chainsaw Man', 'Chainsaw Blood'],
+  ['A', 'Re:Zero', 'Redo@suzuki|Realize@konomi'],
+  ['A', 'Mobile Suit Gundam: The Witch from Mercury', 'Shukufuku|祝福'],
+  ['A', 'Pokémon', 'Pokémon Theme|Pokemon Theme'],
+  ['A', 'Sailor Moon', 'Moonlight Densetsu'],
+  ['A', 'Your Name', 'Sparkle@radwimps|Zenzenzense|Nandemonaiya|Dream Lantern'],
+  ['A', 'Spirited Away', 'One Summer\'s Day|Always With Me'],
+  ['A', 'Weathering With You', 'Grand Escape|Is There Still Anything That Love Can Do?'],
+  ['A', 'Suzume', 'Suzume@radwimps'],
+  // songs known from a film but released on the singer's own albums
+  ['M', 'Skyfall', 'Skyfall@adele'], ['M', 'Titanic', 'My Heart Will Go On'], ['M', 'Twilight', 'Supermassive Black Hole|Decode@paramore'],
+  ['M', 'The Great Gatsby', 'Young And Beautiful|Young and Beautiful'], ['M', 'The Breakfast Club', 'Don\'t You (Forget About Me)'],
+  ['M', 'Furious 7', 'See You Again'], ['M', 'Pulp Fiction', 'Girl, You\'ll Be a Woman Soon|Misirlou|Son of a Preacher Man|You Never Can Tell'],
+  ['M', 'Kill Bill', 'Bang Bang (My Baby Shot Me Down)|Battle Without Honor or Humanity'], ['M', 'Rocky III', 'Eye of the Tiger'],
+  ['M', 'Saturday Night Fever', 'Stayin\' Alive|Stayin Alive|Night Fever|More Than a Woman'], ['M', 'Ghostbusters', 'Ghostbusters@ray parker'],
+  ['M', '8 Mile', 'Lose Yourself@eminem'], ['M', 'A Star Is Born', 'Shallow@gaga|Always Remember Us This Way'], ['M', 'Despicable Me 2', 'Happy@pharrell'],
+  ['M', 'Trolls', 'CAN\'T STOP THE FEELING!|Can\'t Stop the Feeling!'], ['M', 'Back to the Future', 'The Power Of Love|The Power of Love'],
+  ['M', 'Armageddon', 'I Don\'t Want to Miss a Thing'], ['M', 'Batman Forever', 'Kiss from a Rose'], ['M', 'Dangerous Minds', 'Gangsta\'s Paradise'],
+  ['M', 'Men in Black', 'Men in Black@will smith'], ['M', 'Top Gun', 'Danger Zone@loggins|Take My Breath Away'], ['M', 'Flashdance', 'Flashdance... What a Feeling|Flashdance...What A Feeling|Maniac@sembello'],
+  ['M', 'The Graduate', 'Mrs. Robinson@simon|The Sound of Silence@simon'], ['M', 'Ghost', 'Unchained Melody@righteous'], ['M', 'Stand by Me', 'Stand by Me@ben e'],
+  ['M', 'Pretty Woman', 'Oh, Pretty Woman'], ['M', 'Spectre', 'Writing\'s On The Wall'], ['M', 'No Time To Die', 'No Time To Die'],
+  ['M', 'Barbie', 'What Was I Made For? [From The Motion Picture "Barbie"]|What Was I Made For?|I\'m Just Ken|Dance The Night'],
+  ['M', 'Mannequin', 'Nothing\'s Gonna Stop Us Now'], ['M', 'City of Angels', 'Iris@goo goo'], ['M', 'Dirty Dancing', '(I\'ve Had) The Time Of My Life|Hungry Eyes|She\'s Like the Wind'],
+  ['M', 'The Bodyguard', 'I Will Always Love You|I Have Nothing'], ['M', 'Footloose', 'Footloose@loggins|Holding Out for a Hero'], ['M', 'Risky Business', 'Old Time Rock & Roll'],
+  ['M', 'Purple Rain', 'Purple Rain@prince|When Doves Cry'], ['M', 'Grease', 'You\'re The One That I Want|Summer Nights|Grease@frankie valli'], ['M', 'Fifty Shades of Grey', 'Love Me Like You Do|Earned It@weeknd'],
+  ['M', 'Mission: Impossible', 'Mission: Impossible Theme'], ['M', 'Wayne\'s World', ''], ['M', 'Shrek', 'All Star@smash|I\'m a Believer@smash|Hallelujah@rufus'],
+  ['M', 'Guardians of the Galaxy', 'Hooked on a Feeling@blue swede|Come and Get Your Love|Ain\'t No Mountain High Enough'], ['M', 'The Lion King', 'Circle of Life@elton/lebo/carmen/lion|Hakuna Matata|Can You Feel the Love Tonight|I Just Can\'t Wait to Be King|Be Prepared'],
+  ['M', 'Frozen', 'Let It Go|Do You Want to Build a Snowman?|Love Is an Open Door|For the First Time in Forever'], ['M', 'Frozen 2', 'Into the Unknown|Show Yourself|Lost in the Woods'],
+  ['M', 'Encanto', 'We Don\'t Talk About Bruno|Surface Pressure|What Else Can I Do?'], ['M', 'Moana', 'How Far I\'ll Go|You\'re Welcome|Shiny@jemaine'], ['M', 'Tangled', 'I See the Light|When Will My Life Begin'],
+  ['M', 'Aladdin', 'A Whole New World|Friend Like Me|Prince Ali|Speechless@naomi'], ['M', 'The Little Mermaid', 'Under the Sea|Part of Your World|Kiss the Girl'],
+  ['M', 'Beauty and the Beast', 'Beauty and the Beast|Be Our Guest|Belle@paige/emma/cast/beauty|Gaston'], ['M', 'Toy Story', 'You\'ve Got a Friend in Me'], ['M', 'Tarzan', 'You\'ll Be In My Heart|You\'ll Be in My Heart'],
+  ['M', 'Mulan', 'I\'ll Make a Man Out of You|Reflection@lea/christina'], ['M', 'Pocahontas', 'Colors of the Wind|Just Around the Riverbend'], ['M', 'Hercules', 'Go the Distance|I Won\'t Say (I\'m in Love)|Zero to Hero'],
+  ['M', 'The Princess and the Frog', 'Almost There'], ['M', 'Mary Poppins', 'Supercalifragilisticexpialidocious|A Spoonful of Sugar|Chim Chim Cher-ee'], ['M', 'The Jungle Book', 'The Bare Necessities|I Wan\'na Be Like You'],
+  ['M', 'The Greatest Showman', 'This Is Me|A Million Dreams|Rewrite The Stars|The Greatest Show|Never Enough@loren|Never Enough (Reprise)@loren'], ['M', 'La La Land', 'City Of Stars|Another Day of Sun'],
+  ['M', 'High School Musical', 'We\'re All In This Together|Breaking Free|Start of Something New|Get\'cha Head in the Game'], ['M', 'High School Musical 2', 'Everyday@troy/zac/high school|What Time Is It|Bet On It'],
+  ['M', 'Wicked', 'Defying Gravity|Popular@chenoweth/grande/wicked|The Wizard and I'], ['M', 'Hamilton', 'My Shot|Satisfied|You\'ll Be Back|Burn@phillipa/hamilton|Alexander Hamilton|Wait For It|Aaron Burr, Sir|Non-Stop'],
+  ['M', 'The Phantom of the Opera', 'The Phantom of the Opera|The Music of the Night|All I Ask of You'], ['M', 'Les Misérables', 'I Dreamed a Dream|On My Own|One Day More|Do You Hear the People Sing?'],
+  ['M', 'Mamma Mia!', 'Mamma Mia@meryl/amanda/cast|Dancing Queen@meryl/amanda/cast'], ['M', 'Moulin Rouge!', 'Your Song@ewan|Come What May|Lady Marmalade@christina/pink/lil|Elephant Love Medley'], ['M', 'Dear Evan Hansen', 'Waving Through A Window|You Will Be Found'],
+  ['M', 'Wish', 'This Wish@ariana'], ['M', 'Coco', 'Remember Me@benjamin/miguel/gael/anthony/coco|Un Poco Loco'], ['M', 'Zootopia', 'Try Everything@shakira'], ['M', 'Mufasa: The Lion King', 'I Always Wanted A Brother'],
+  // games
+  ['G', 'Portal', 'Still Alive'], ['G', 'Portal 2', 'Want You Gone'], ['G', 'Undertale', 'Megalovania|Snowdin Town|Hopes and Dreams|Fallen Down|Spider Dance'],
+  ['G', 'Minecraft', 'Sweden@c418|Wet Hands@c418|Subwoofer Lullaby|Living Mice|Mice on Venus|Haggstrom|Danny@c418|Minecraft@c418|Moog City|Clark@c418|Dry Hands@c418|Aria Math'],
+  ['G', 'Civilization IV', 'Baba Yetu'], ['G', 'The Legend of Zelda', 'Gerudo Valley|Song Of Storms|Song of Storms|Zelda\'s Lullaby|Lost Woods'],
+  ['G', 'Halo', 'Halo Theme@martin/o donnell/halo|Halo@martin/o donnell/halo|Never Forget@martin/o donnell'], ['G', 'Tetris', 'Korobeiniki|Tetris Theme'], ['G', 'Super Mario Bros.', 'Super Mario Bros. Theme|Ground Theme|Overworld Theme'],
+  ['G', 'League of Legends', 'GODS|Legends Never Die@against the current/league|RISE@league/mako|Warriors@imagine|Enemy@imagine|POP/STARS|Paranoia@league/hea|Awaken@league/valerie|Phoenix@burnout/league/cailin|Burn It All Down@league/pvris|Sacrifice@league'],
+  ['G', 'Arcane', 'Enemy@imagine|Paint The Town Blue|Playground@bea|Dirty Little Animals|Goodbye@ramsey|Heavy Is the Crown|To Ashes and Blood|Ma Meilleure Ennemie'],
+  ['G', 'Sonic the Hedgehog', 'Green Hill Zone|Live and Learn|His World|Open Your Heart|Escape From the City@crush/sonic/ted|I Am... All Of Me|Super Sonic Racing|It Doesn\'t Matter|Endless Possibility'],
+  ['G', 'Final Fantasy VII', 'One-Winged Angel|Aerith\'s Theme'], ['G', 'Doom', 'At Doom\'s Gate|BFG Division|Rip & Tear|The Only Thing They Fear Is You'],
+  ['G', 'Hollow Knight', 'Hollow Knight@christopher|Dirtmouth|City of Tears|Greenpath|Sealed Vessel|Hornet@christopher'], ['G', 'Celeste', 'Resurrections|First Steps|Reach for the Summit'],
+  ['G', 'Red Dead Redemption 2', 'That\'s the Way It Is|Unshaken|Cruel World|Mountain Hymn'], ['G', 'Red Dead Redemption', 'Far Away@jose|Compass@jamie|Deadman\'s Gun'],
+  ['G', 'Persona 5', 'Life Will Change|Last Surprise|Wake Up, Get Up, Get Out There|Rivers in the Desert|Beneath the Mask'],
+  ['G', 'Skyrim', 'Dragonborn|Sons of Skyrim|Far Horizons|Secunda|From Past to Present|The Dragonborn Comes'], ['G', 'Stardew Valley', 'Stardew Valley Overture'],
+  ['G', 'Fortnite', 'Fortnite Default Dance'], ['G', 'The Last of Us', 'The Last of Us|Vanishing Grace|All Gone (No Escape)'], ['G', 'Assassin\'s Creed II', 'Ezio\'s Family'],
+  ['G', 'Mortal Kombat', 'Techno Syndrome'], ['G', 'Metal Gear Solid', 'Snake Eater'], ['G', 'Kingdom Hearts', 'Simple And Clean|Sanctuary@utada|Dearly Beloved|Hikari@utada'],
+  ['G', 'Cyberpunk 2077', 'Never Fade Away|Chippin\' In|I Really Want to Stay at Your House'], ['G', 'Genshin Impact', 'Genshin Impact Main Theme'],
+  ['G', 'Clair Obscur: Expedition 33', 'Lumière|Alicia|Une vie à t\'aimer'], ['G', 'Baldur\'s Gate 3', 'I Want to Live|Down by the River|Raphael\'s Final Act|Old Time Battles']]) for (const e of titles.split('|')) { const [t, a] = e.split('@'), k = kind + tk(t); if (k.length > 1) (SRC_HAND[k] = SRC_HAND[k] || []).push([src, a ? a.split('/') : null]) }
+const SRC_ALIAS = { vaiana: 'Moana', zootropolis: 'Zootopia', 'la reine des neiges': 'Frozen', 'el rey leon': 'The Lion King' }
+const SRC_MARK = /soundtrack|videogame score|game score|sound track|motion picture|music from|original score|\bost\b|o\.s\.t|cast recording|bande originale|banda sonora|original series|game music|official score|from the (film|movie|series|video game|game|musical)/i
+const SRC_JUNK = /greatest hits|best of|collection|essential|platinum|hits|anthology|movies|themes|film music|tv music|orchestrated|piano|lofi|lo-fi|8-bit|chiptune|^the music$|^music$|vol\.?\s*\d|^\d+$|disney|various|compilation/i
+const tidySrc = a => {
+  let s = (a || '').normalize('NFKC').replace(/[『』「」【】]/g, ' ')
+    .replace(/^(tv\s*)?(anime|animation)\s+/i, '')
+    .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ')
+    .replace(/\s+-[^-]{2,40}-\s*$/, '')
+    .replace(/\s*[:\-–—|]\s*(the\s+)?(complete\s+|original\s+|official\s+|ultimate\s+)*(motion picture\s+|video\s*game\s+|game\s+|broadway\s+|london\s+|cast\s+|series\s+|film\s+)*(soundtrack|sound track|score|music|recordings?|ost|o\.s\.t\.?)\b.*$/i, '')
+    .replace(/\s+(the\s+)?(complete\s+|original\s+|official\s+)*(motion picture\s+|video game\s+|game\s+|broadway\s+|london\s+|cast\s+|series\s+|film\s+|anime\s+|tv\s+)*(soundtrack|sound track|score|ost|o\.s\.t\.?|cast recording)(\s+album)?(\s+\d+)?\s*$/i, '')
+    .replace(/\s*[:\-–—]\s*(songs|music|tracks|selected|special|deluxe|collector|expanded|remaster|the album|epic|chapter songs).*$/i, '')
+    .replace(/\s*(original|official)\s*(motion picture\s*|game\s*|video\s*game\s*)?(soundtrack|score|sound track).*$/i, '')
+    .replace(/\s*[:\-–—]\s*the musical$/i, '')
+    .replace(/^(quentin tarantino|tim burton|disney|pixar|disney\s*•?\s*pixar|walt disney)[’']s\s+/i, '')
+    .replace(/\s+(series|tv series|the series)$/i, '')
+    .replace(/\s+(original|official)\s*$/i, '')
+    .replace(/\s+/g, ' ').trim()
+  if (s === s.toUpperCase() && /[A-Z]{4}/.test(s)) s = s.toLowerCase().replace(/(^|[\s:\-/(])([a-z])/g, (m, p, c) => p + c.toUpperCase())
+  const al = SRC_ALIAS[s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]
+  return al || s
+}
+// cat: the category the song was found in (36 Disney also trusts a bare album title such as "Tangled")
+const srcOf = (title, album, artist, cat) => {
+  const t = title || ''
+  let m = /[\(\[]\s*from (?:the )?(?:[\w ]*?(?:film|movie|series|motion picture|musical|game|soundtrack) )?["“”']([^"“”']+)["“”']/i.exec(t)
+  if (m) return tidySrc(m[1])
+  m = /[\(\[]\s*(?:from )?["“]?([^"“”\(\)\[\]]+?)["”]?\s+(?:opening|ending|op|ed|insert song|main theme|theme song)\b/i.exec(t)
+  if (m && !/^(tv|anime|the|main)$/i.test(m[1].trim())) return tidySrc(m[1])
+  // famous songs: matched by title within the category's kind, and by artist where the title is a common word
+  const g = SRC_GROUP[cat], la = (artist || '').toLowerCase()
+  for (const k of [tk(t.replace(/\s*[\(\[].*$/, '').replace(/\s+-\s+.*$/, '')), tk(t)].filter(Boolean)) for (const [src, arts] of SRC_HAND[g + k] || []) if (!arts || arts.some(a => la.includes(a))) return src
+  const al = (album || '').normalize('NFKC')
+  const ok = s => s && s.length > 1 && /[a-z]/i.test(s) && !SRC_JUNK.test(s) && tk(s) !== tk(artist) && tk(s) !== tk(t.replace(/\s*[\(\[].*$/, '')) ? s : ''
+  // "(From The Original Motion Picture Soundtrack ELVIS)", "(UTA from ONE PIECE FILM RED)"
+  m = /from (?:the )?(?:original )?(?:motion picture |tv series |series )?(?:soundtrack|score)\s+["“]?([^)\]"”]+)/i.exec(t + ' ' + al) || /\(\s*[\w.]+ from ([A-Z0-9][^)\]]+)\)/.exec(al)
+  if (m && ok(tidySrc(m[1]))) return tidySrc(m[1])
+  // anime singles: TV Anime "Fairy Tail" Op & Ed, “HUNTER×HUNTER”Single, SONG FROM TV SERIES "OSHI NO KO"
+  m = /(?:anime|animation|tv series|single|op\b|ed\b|theme|from)[^"“「【]*["“「【]\s*([^"”」】]+?)\s*["”」】]|["“「【]\s*([^"”」】]+?)\s*["”」】]\s*(?:single|op|ed|theme|original)/i.exec(al)
+  if (m && ok(tidySrc(m[1] || m[2]))) return tidySrc(m[1] || m[2])
+  if (SRC_MARK.test(al)) {
+    m = /from the (?:[\w-]+ )*?(?:series|film|movie|motion picture|video game|game|musical)\s+["“]?([^)\]"”]+)/i.exec(al)
+    return ok(tidySrc(m && !SRC_MARK.test(m[1]) ? m[1] : al))
+  }
+  if (cat === 37 && al.length < 60) return ok(tidySrc(al))
+  return ''
+}
+const srcKey = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/^the\s+/, '').replace(/[^a-z0-9\p{L}]/gu, '')
+// lenient: "The Witcher 3: Wild Hunt" also counts for "The Witcher 3: Wild Hunt - Blood and Wine"
+const sameSrc = (a, b) => { const x = srcKey(a), y = srcKey(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)))) }
 const cover = (m, px) => m ? 'https://cdn-images.dzcdn.net/images/cover/' + m + '/' + px + 'x' + px + '-000000-80-0-0.jpg' : ''
-const mk = (id, title, full, artist, m, sc, p) => ({ id, title, full, artist, m, sc, p, cover: cover(m, 500), thumb: cover(m, 120), link: 'https://www.deezer.com/track/' + id })
+const mk = (id, title, full, artist, m, sc, p, src) => ({ id, title, full, artist, m, sc, p, src: src || '', cover: cover(m, 500), thumb: cover(m, 120), link: 'https://www.deezer.com/track/' + id })
 const JUNK_T = /karaoke|tribute|in the style of|made famous|originally performed|backing track|cover version|instrumental version|piano version|lullaby|8.?bit version|re-?recorded by/i
 const JUNK_A = /karaoke|tribute|cover|hits? (crew|band|factory|machine|collective|masters)|^(miami beatz|ameritz|the hit crew|party hits|top hits|chart hits|countdown singers|starstruck backing tracks|sing karaoke|zumba|workout music|fitness|the gym all-stars|pop hits|ultimate pop hits|dj mix|various artists)$/i
-const clean = (arr, score) => {
+const clean = (arr, score, cat) => {
   const seen = new Set(), out = []
   for (const t of arr || []) {
     if (!t || !t.preview || t.readable === false) continue
@@ -480,99 +637,90 @@ const clean = (arr, score) => {
     const k = key(t)
     if (seen.has(k)) continue
     seen.add(k)
-    out.push(mk(t.id, t.title_short || t.title, t.title, t.artist ? t.artist.name : '', t.md5_image || (t.album && t.album.md5_image) || '', score ? score(t) : 0, t.preview))
+    const an = t.artist ? t.artist.name : ''
+    out.push(mk(t.id, t.title_short || t.title, t.title, an, t.md5_image || (t.album && t.album.md5_image) || '', score ? score(t) : 0, t.preview, SRC_CATS.has(cat) ? srcOf(t.title, t.album && t.album.title, an, cat) : ''))
+    out[out.length - 1].c = cat
   }
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c5-', CAGE = 3 * 864e5
-const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5])) } catch {} return null }
+const CKEY = 'tenth-c6-', CAGE = 3 * 864e5
+const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
-  const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc]) })
+  const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
   try { localStorage.setItem(CKEY + i, v) } catch {
     try { Object.keys(localStorage).filter(k => k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(CKEY + i, v) } catch {}
   }
 }
 
-// ---------- 50 categories: [name, Deezer playlist searches, add chart?] ----------
+// ---------- categories: [name, Deezer playlist searches, add chart?, 'fi' = Finnish only, options] ----------
+// options: min = earliest release year (checked when the song plays), artists = also take these artists' top tracks,
+// soon = shown but not playable yet
+const HOUSE_NOW = ['FISHER','John Summit','Chris Lake','Dom Dolla','Mau P','Fred again..','Josh Baker','Michael Bibi','Chris Stussy','The Martinez Brothers','Sonny Fodera','Prospa','Cloonee','Wade','Mochakk','Vintage Culture','Solomun','Jamie Jones','Claptone','Marlon Hoffstadt','Mahmut Orhan','Meduza','Peggy Gou','Sammy Virji','Argy','Black Coffee','Keinemusik','James Hype','Gorgon City','Disclosure','MK','Hugel','Westend','Ben Sterling','Anyma','David Guetta','Kevin de Vries','Joel Corry','Acraze','Vintage Culture']
+const TRANCE_NOW = ['Armin van Buuren','KI/KI','Ben Nicky','Aly & Fila','Andrew Rayel','Cosmic Gate','Gareth Emery','Above & Beyond','Ilan Bluestone','Craig Connelly','Giuseppe Ottaviani','Markus Schulz','Sean Tyas','Ferry Corsten','Vini Vici','Astrix','Indira Paganotto','Maddix','Simon Patterson','Paul van Dyk','Tiësto','Oliver Heldens','Christopher Lawrence','Allen Watts','Paul Denton','Will Atkinson','Talla 2XLC','Alex M.O.R.P.H.','Bryan Kearney','Estiva']
 const CATS = [
- ['Today\'s top hits', ['top hits 2026','todays hits','global top 50','viral hits'], 1],
- ['60s', ['60s hits','sixties classics','60s pop','60s rock']],
- ['70s', ['70s hits','seventies classics','70s rock','70s pop']],
- ['80s', ['80s hits','eighties classics','80s pop','80s rock']],
- ['90s', ['90s hits','nineties classics','90s pop','90s dance']],
- ['2000s', ['2000s hits','00s pop','2000s party','noughties']],
- ['2010s', ['2010s hits','10s pop','2010s party','best of 2010s']],
- ['2020s', ['2020s hits','best of 2020s','hits 2023','hits 2024','hits 2025']],
- ['Classic rock', ['classic rock','rock classics','70s rock anthems','legendary rock']],
- ['Hard rock & metal', ['hard rock','heavy metal classics','metal anthems','80s hair metal']],
- ['Nu metal', ['nu metal','nu metal 2000s','numetal classics']],
- ['Punk & pop-punk', ['pop punk','punk rock classics','2000s pop punk','skate punk']],
- ['Emo & 2000s alt', ['emo anthems','2000s emo','emo nite','2000s alternative']],
- ['Grunge & 90s alternative', ['grunge','90s alternative','90s alternative rock','90s rock']],
- ['Indie rock', ['indie rock','indie anthems','indie classics','2000s indie']],
- ['Britpop & UK rock', ['britpop','uk rock anthems','british rock','britpop 90s']],
- ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics']],
- ['Modern rap & trap', ['rap hits','trap hits','rap caviar','hip hop hits 2025']],
- ['Deutschrap', ['deutschrap','deutschrap hits','deutschrap classics','deutsch rap 2025']],
- ['R&B', ['rnb hits','2000s rnb','90s rnb','rnb classics']],
- ['Soul & Motown', ['motown','soul classics','classic soul','60s soul']],
- ['Disco & funk', ['disco','disco classics','funk classics','70s disco']],
+ // 0-5 big mixes: 8 searches each, so ~30 playlists feed one category
+ ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
+ ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','pop hits 2019','biggest hits 2010s'], 0, 0, { min: 2010 }],
+ ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','rock hits']],
+ ['Modern rock & metal', ['modern rock','modern metal','rock hits 2020s','new rock','metalcore hits','alternative rock 2020s','rock 2025','modern rock hits'], 0, 0, { min: 2010 }],
+ ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics']],
+ ['All-time rap & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']],
+ // 6-7 today
+ ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020 }],
+ ['Today\'s rap', ['rap hits 2026','rap caviar','uk rap','uk drill','hip hop 2026','rap hits 2025','trap hits','new rap'], 0, 0, { min: 2020 }],
+ // 8-13 decades
+ ['60s hits', ['60s hits','sixties classics','60s pop','60s rock'], 0, 0, { min: 1958 }],
+ ['70s hits', ['70s hits','seventies classics','70s rock','70s pop'], 0, 0, { min: 1968 }],
+ ['80s hits', ['80s hits','eighties classics','80s pop','80s rock'], 0, 0, { min: 1978 }],
+ ['90s hits', ['90s hits','nineties classics','90s pop','90s dance'], 0, 0, { min: 1988 }],
+ ['2000s hits', ['2000s hits','00s pop','2000s party','noughties'], 0, 0, { min: 1999 }],
+ ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s'], 0, 0, { min: 2009 }],
+ // 14-16 pop & hip-hop
+ ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop']],
  ['Pop divas', ['pop divas','female pop hits','girl power','divas']],
  ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits']],
- ['Eurodance & 90s dance', ['eurodance','90s dance hits','eurodance classics','90s eurodance','90s club hits','dance hits 90s 2000s']],
+ // 17-22 electronic
  ['EDM & festival', ['edm hits','festival anthems','edm classics','big room','edm 2010s','tomorrowland anthems']],
- ['House classics', ['house classics','house music hits','90s house','deep house hits']],
- ['Trance classics', ['trance classics','trance anthems','uplifting trance','vocal trance']],
- ['Drum & bass', ['drum and bass','drum & bass anthems','liquid dnb','dnb classics']],
- ['Synth-pop & new wave', ['synthpop','new wave','80s new wave','80s synth pop']],
- ['Reggaeton & Latin', ['reggaeton','latin hits','reggaeton classics','latin pop']],
- ['K-pop', ['kpop','k-pop hits','kpop classics','kpop girl groups']],
- ['Afrobeats', ['afrobeats','afrobeats hits','afro hits','amapiano']],
- ['Country', ['country hits','country classics','modern country','90s country']],
- ['Reggae', ['reggae classics','reggae hits','roots reggae','bob marley']],
- ['Movie soundtracks', ['movie soundtrack hits','songs from movies','film soundtracks','movie songs']],
- ['Disney & musicals', ['disney hits','disney songs','musicals','broadway hits']],
- ['Anime openings', ['anime openings','anime songs','anime hits','anime opening']],
- ['Video game music', ['video game music','gaming soundtrack','game soundtracks','video game songs']],
- ['Eurovision', ['eurovision','eurovision winners','eurovision classics','eurovision hits']],
- ['One-hit wonders', ['one hit wonders','80s one hit wonders','90s one hit wonders','2000s one hit wonders','one hit wonders 70s','greatest one hit wonders']],
- ['Karaoke classics', ['karaoke classics','sing along','karaoke hits','singalong']],
- ['TikTok viral', ['tiktok hits','tiktok viral','tiktok songs','viral tiktok']],
- ['Gym & workout', ['workout hits','gym motivation','gym playlist','workout music']],
- ['Party anthems', ['party anthems','party hits','club classics','pre party']],
- ['Love songs & ballads', ['love songs','power ballads','romantic songs','ballads']],
- ['Christmas', ['christmas songs','christmas hits','christmas classics','xmas']],
- ['Finnish hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot'], 0, 'fi'],
+ ['House classics', ['house classics','house music hits','90s house','deep house hits','classic house anthems','house anthems']],
+ ['House trending', ['house music 2026','tech house 2026','house hits 2025','tech house hits','house trending','afro house 2025'], 0, 0, { min: 2022, artists: HOUSE_NOW }],
+ ['Trance classics', ['trance classics','trance anthems','uplifting trance','vocal trance','90s trance','2000s trance']],
+ ['Trance trending', ['trance 2026','new trance','trance hits 2025','uplifting trance 2025','psytrance 2025','trance top 100'], 0, 0, { min: 2021, artists: TRANCE_NOW }],
+ ['Drum & bass', ['drum and bass','drum & bass anthems','liquid dnb','dnb classics','drum and bass 2025','dnb hits']],
+ // 23-31 Finnish
+ ['Finnish all-time hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot','kaikkien aikojen suomihitit','suomi ikivihreät'], 0, 'fi'],
  ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi'],
- ['Swedish & Nordic', ['swedish hits','svenska hits','nordic hits','svenska klassiker']],
- // big mixes: 8 searches each, so ~30 playlists feed one category
- ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
- ['Throwback mix', ['80s 90s 2000s hits','throwback hits','throwback party','90s 2000s hits','80s 90s hits','nostalgia hits','retro hits','best of 80s 90s 00s']],
- ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','biggest hits 2015','pop hits 2019']],
- ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','metal classics']],
- ['All-time hip-hop & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']],
- // Finnish (indices 55-61; earlier ones keep their numbers so saved song lists stay valid)
- ['Suomirock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi'],
+ ['Finnish rock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi'],
  ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit'], 0, 'fi'],
- ['Iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi'],
- ['Suomi 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit','kasarihitit','ysärihitit','90-luvun kotimaiset','80-luvun kotimaiset'], 0, 'fi'],
- ['Suomi 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku','2000-luvun kotimaiset','2010-luvun kotimaiset','nollaluvun suomihitit','suomipop 2010-luku'], 0, 'fi'],
- ['Suomi today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi'],
- ['Suomi bilebiisit', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi']
+ ['Finnish iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi'],
+ ['Finnish 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit','kasarihitit','ysärihitit','90-luvun kotimaiset','80-luvun kotimaiset'], 0, 'fi'],
+ ['Finnish 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku','2000-luvun kotimaiset','2010-luvun kotimaiset','nollaluvun suomihitit','suomipop 2010-luku'], 0, 'fi', { min: 1999 }],
+ ['Finnish today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi', { min: 2020 }],
+ ['Finnish party songs', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi'],
+ // 32-35 moods
+ ['One-hit wonders', ['one hit wonders','80s one hit wonders','90s one hit wonders','2000s one hit wonders','one hit wonders 70s','greatest one hit wonders']],
+ ['Christmas hits & classics', ['christmas songs','christmas hits','christmas classics','xmas','christmas pop','classic christmas']],
+ ['Love songs', ['love songs','power ballads','romantic songs','ballads','love songs 80s 90s','greatest love songs']],
+ ['Party anthems', ['party anthems','party hits','club classics','pre party','party classics','dance party hits']],
+ // 36-39 coming soon (guess the movie, game or anime)
+ ['Movie soundtracks', ['movie soundtrack hits','songs from movies','film soundtracks','movie songs'], 0, 0, { soon: 1 }],
+ ['Disney soundtracks', ['disney hits','disney songs','disney classics','disney soundtracks'], 0, 0, { soon: 1 }],
+ ['Video game music', ['video game music','gaming soundtrack','game soundtracks','video game songs'], 0, 0, { soon: 1 }],
+ ['Anime openings', ['anime openings','anime songs','anime hits','anime opening'], 0, 0, { soon: 1 }]
 ]
+const OPT = i => CATS[i][4] || {}
 const GROUPS = [
- ['Big mixes', [50,51,52,53,54]],
- ['Decades', [0,1,2,3,4,5,6,7]],
- ['Rock', [8,9,10,11,12,13,14,15]],
- ['Hip-hop & soul', [16,17,18,19,20,21]],
- ['Pop & dance', [22,23,24,25,26,27,28,29]],
- ['Finnish', [47,48,55,56,57,58,59,60,61]],
- ['Around the world', [49,30,31,32,33,34]],
- ['Screens & moods', [35,36,37,38,39,40,41,42,43,44,45,46]]
+ ['Big mixes', [0,1,2,3,4,5]],
+ ['Today', [6,7]],
+ ['Decades', [8,9,10,11,12,13]],
+ ['Pop & hip-hop', [14,15,16]],
+ ['Electronic', [17,18,19,20,21,22]],
+ ['Finnish', [23,24,25,26,27,28,29,30,31]],
+ ['Moods', [32,33,34,35]],
+ ['Coming soon', [36,37,38,39]]
 ]
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-$('groups').innerHTML = GROUPS.map(([g, ids]) => '<div class="grp"><h3>' + esc(g) + '</h3><div class="chips">' + ids.map(i => '<button type="button" data-i="' + i + '" aria-pressed="false">' + esc(CATS[i][0]) + '</button>').join('') + '</div></div>').join('')
+$('groups').innerHTML = GROUPS.map(([g, ids]) => '<div class="grp"><h3>' + esc(g) + '</h3><div class="chips">' + ids.map(i => OPT(i).soon ? '<button type="button" disabled aria-disabled="true" title="Coming soon">' + esc(CATS[i][0]) + ' <small>soon</small></button>' : '<button type="button" data-i="' + i + '" aria-pressed="false">' + esc(CATS[i][0]) + '</button>').join('') + '</div></div>').join('')
 
 const pick = new Set()
 const updHint = () => {
@@ -580,7 +728,7 @@ const updHint = () => {
 }
 const syncChips = () => document.querySelectorAll('#groups button').forEach(b => b.setAttribute('aria-pressed', pick.has(+b.dataset.i)))
 $('groups').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return
+  const b = e.target.closest('button'); if (!b || b.disabled) return
   const i = +b.dataset.i
   pick.has(i) ? pick.delete(i) : pick.add(i)
   syncChips(); updHint()
@@ -614,6 +762,7 @@ const fiText = (s, title) => {
   const l = (s || '').toLowerCase()
   if (/[áàâãéèêëíìîïóòôõúùûüñçßðþøæ]/.test(l)) return false
   if (/(^|[^a-zäö])(jag|är|och|inte|det|mig|dig|för|på|kärlek|hjärta)([^a-zäö]|$)/.test(l)) return false
+  if (deText(l)) return false
   if (/[äö]/.test(l)) return true
   const w = l.split(/[^a-zäö0-9]+/).filter(Boolean)
   const shortHits = w.filter(x => x.length <= 3 && FI_WORDS.has(x)).length
@@ -622,18 +771,33 @@ const fiText = (s, title) => {
   return !!title && w.some(fiWord) && !w.some(x => /[bcfqwxz]|sh|th|ph/.test(x) && !['feat', 'ft'].includes(x))
 }
 // strong evidence: Finnish letters or real Finnish words (used to vouch for an artist)
-const fiStrong = s => { const l = (s || '').toLowerCase(); if (/[áàâãéèêëíìîïóòôõúùûüñçßðþøæ]/.test(l)) return false; return /[äö]/.test(l) || l.split(/[^a-zäö0-9]+/).filter(x => x.length > 3 && FI_WORDS.has(x)).length > 0 }
+// German looks like Finnish to the letter test (ä, ö): Rammstein's "Ausländer", "Mein Herz brennt"
+const DE_WORDS = /(^|[^a-zäöü])(ich|nicht|und|der|die|das|ein|eine|einen|mein|meine|dein|deine|du|bist|ist|mit|auf|zu|wie|wenn|liebe|herz|ohne|dich|mich|sich|uns|wir|was|wo|sonne|engel|zeit|nacht|keine|kein|nur|noch|schon|auch|ja|nein|bitte|land|länder|ausländer|deutschland|mädchen|männer|frau|feuer|wasser|stadt|welt|leben|tod|ende|immer|wieder|alles|nichts|gut|schön|haben|hab|hast|machen|lust|weiß|größte|könig|über|für|vögel|hölle|tränen|träume|märchen|mädel|grün)([^a-zäöü]|$)/
+const deText = l => /ß|ü|sch|tz|eu|äu|ie\b|[^c]h\b/.test(l) && /[äöü]|sch|ß/.test(l) || DE_WORDS.test(l)
+const fiStrong = s => { const l = (s || '').toLowerCase(); if (/[áàâãéèêëíìîïóòôõúùûüñçßðþøæ]/.test(l) || deText(l)) return false; return /[äö]/.test(l) || l.split(/[^a-zäö0-9]+/).filter(x => x.length > 3 && FI_WORDS.has(x)).length > 0 }
 function fiOnly(list) {
-  const looks = t => fiText(t.title, true) || fiText(t.artist) || FI_ARTISTS.has(norm(t.artist).replace(/ and /g, ' and '))
+  const looks = t => fiText(t.title, true) || fiText(t.artist) || FI_ARTISTS.has(norm(t.artist))
+  // judge each artist by all their songs in the category: an artist whose titles are mostly not Finnish
+  // (Rammstein, a German schlager singer) is out even when one title has an ä
   const per = new Map()
-  for (const t of list) if (fiStrong(t.title) || FI_ARTISTS.has(norm(t.artist))) per.set(ck(t.artist), (per.get(ck(t.artist)) || 0) + 1)
-  return list.filter(t => looks(t) || (per.get(ck(t.artist)) || 0) >= 2)
+  for (const t of list) { const a = ck(t.artist), p = per.get(a) || { n: 0, fi: 0, strong: 0 }; p.n++; if (fiText(t.title, true)) p.fi++; if (fiStrong(t.title)) p.strong++; per.set(a, p) }
+  return list.filter(t => {
+    const a = norm(t.artist), p = per.get(ck(t.artist))
+    if (FOREIGN_ARTISTS.has(a) || NON_EN_ARTISTS.has(a)) return false
+    if (FI_ARTISTS.has(a)) return true
+    if (p.n >= 3 && p.fi / p.n < .5) return false
+    return looks(t) || (p.strong >= 2 && p.fi / p.n >= .5)
+  })
 }
+// artists Deezer's Finnish playlists often mix in
+const FOREIGN_ARTISTS = new Set(['rammstein','eisbrecher','oomph','unheilig','die toten hosen','die arzte','scooter','helene fischer','andrea berg','beatrice egli','wolfgang petry','vanessa mai','matthias reim','roland kaiser','howard carpendale','dj otzi','mickie krause','peter wackel','lou bega','abba','roxette','europe','sabaton','in flames','amon amarth','avicii','swedish house mafia','alan walker','kygo','a ha','aqua','vengaboys','e type','dr alban','haddaway','ace of base','basshunter','rednex','miami beatz','zara larsson','tove lo','robyn','loreen','mans zelmerlow','ghost','dimmu borgir','mayhem','burzum','emperor','gojira','ramones','metallica','iron maiden','acdc','ac dc','scorpions','accept','helloween','kreator','sodom','u d o','blind guardian','gamma ray','edguy','powerwolf','grave digger','running wild','dream theater','slayer','megadeth','pantera','judas priest','black sabbath','motorhead','manowar','hammerfall','dragonforce','within temptation','epica','arch enemy','opeth','katatonia','tiamat','dark tranquillity','soilwork','meshuggah','bathory','rhapsody','lacuna coil','eluveitie','alestorm','wind rose','gloryhammer','dschinghis khan','nena','modern talking','boney m','pitbull','rihanna','shakira','laura pausini','eros ramazzotti'])
 let diag = {}
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
   const hit = cGet(i)
-  if (hit && hit.length) { const fi = CATS[i][3] === 'fi', h = keepHalf(fi ? fiOnly(hit) : hit, fi); catCache.set(i, h); return h }
+  // the saved list is already filtered and trimmed
+  if (hit && hit.length) { hit.forEach(t => t.c = i); catCache.set(i, hit); return hit }
+  if (OPT(i).soon) return []
   const [name, qs, chart] = CATS[i]
   say('Loading ' + name + '…')
   const found = await limit(qs.map(q => () => dz('search/playlist?q=' + encodeURIComponent(q) + '&limit=' + (PER_Q + 3))), 4)
@@ -642,13 +806,26 @@ async function catTracks(i, say) {
   let n = 0
   const lists = await limit([...ids].map(id => async () => { const r = await dz('playlist/' + id + '/tracks?limit=500'); say('Loading ' + name + ': ' + (++n) + ' of ' + ids.size + ' playlists'); return r }), 4)
   let raw = lists.flatMap(r => (r && r.data) || [])
+  // trending categories also take named artists' current top tracks (DJ Mag Top 100 names)
+  if (OPT(i).artists) {
+    const tops = await limit(OPT(i).artists.map(a => async () => {
+      const f = await dz('search/artist?q=' + encodeURIComponent(a) + '&limit=1'), ar = f && f.data && f.data[0]
+      return ar && ck(ar.name) === ck(a) ? dz('artist/' + ar.id + '/top?limit=25') : null
+    }), 4)
+    // counted twice, so a big name's own hits rank like songs found on two playlists
+    for (const r of tops) for (const t of (r && r.data) || []) raw.push(t, t)
+  }
   if (chart) { try { raw = raw.concat((await dz('chart/0/tracks?limit=100')).data || []) } catch (e) { diag.err = diag.err || e.message } }
   // songs found on many playlists are the recognizable ones: rank them first
   const hits = new Map()
   for (const t of raw) hits.set(key(t), (hits.get(key(t)) || 0) + 1)
   const score = t => (hits.get(key(t)) || 1) * 1e6 + (t.rank || 0)
-  let out = clean(raw.sort((a, b) => score(b) - score(a)), score)
+  let out = clean(raw.sort((a, b) => score(b) - score(a)), score, i)
+  // soundtrack categories keep songs whose movie, game or anime is known (drops stray chart songs too)
+  if (SRC_CATS.has(i)) { const w = out.filter(t => t.src); if (w.length >= 80) out = w }
   if (CATS[i][3] === 'fi') out = fiOnly(out)
+  // every other category is English-language: listed super hits and (in electronic ones) big hits excepted
+  else { const en = out.filter(t => englishOk(t, i, 'impossible')); if (en.length >= 60) out = en }
   out = keepHalf(out, CATS[i][3] === 'fi').slice(0, MAX)
   if (out.length) { catCache.set(i, out); cPut(i, out) }
   return out
@@ -656,7 +833,7 @@ async function catTracks(i, say) {
 
 // ---------- difficulties for unlimited mode ----------
 // cats = big-mix categories that feed the pool, top = how many of the most recognizable songs to keep
-const BIG = [50, 51, 52, 53, 54]
+const BIG = [0, 1, 2, 3, 4, 5]
 const LEVELS = ['easy', 'medium', 'hard', 'expert', 'impossible']
 // same clips and tries for every round; difficulty only changes how well-known the songs are.
 // Songs are ranked by how many popular playlists they appear on; each level draws from its own band.
@@ -673,26 +850,36 @@ const DIFFS = {
   impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 35–50%: the deepest it goes' }
 }
 for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
-// 5-song run and Unlimited: a harder round draws from a more niche category,
-// but always from the best-known 30% of that category (min 30 songs)
+// 5-song run and Unlimited: the level sets how famous the song is worldwide (Deezer rank, 0–1,000,000),
+// the same scale in every category. Harder levels also lean on more niche categories.
+const RBAND = { easy: [850000, 2e6], medium: [720000, 850000], hard: [600000, 720000], expert: [480000, 600000], impossible: [0, 480000] }
 const TIERS = {
-  easy:       [50, 0, 52, 51],
-  medium:     [3, 4, 5, 6, 7, 22, 44, 42, 41, 45],
-  hard:       [2, 8, 16, 17, 19, 24, 25, 13, 23, 35, 36, 47, 46, 43, 53, 54],
-  expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 30, 39, 40, 33, 49, 55, 57],
-  impossible: [10, 18, 27, 28, 31, 32, 34, 37, 38, 48, 56, 58, 59, 60, 61]
+  easy:       [0, 1, 6, 5, 35, 15, 11, 12],
+  medium:     [10, 13, 2, 14, 16, 34, 33, 17, 32, 8, 9],
+  hard:       [3, 4, 7, 18, 20, 22, 32, 9, 8, 23],
+  expert:     [19, 21, 22, 4, 3, 24, 25, 23, 31, 28, 29],
+  impossible: [19, 21, 22, 4, 26, 27, 30, 24, 25, 3, 7]
 }
-// run + Unlimited: share of the kept half per level (x0.5 = share of the full category: 10%, 15%, 20%, 25%, 30%)
-const SHARE = { easy: .2, medium: .3, hard: .4, expert: .5, impossible: .6 }
-// Unlimited: English-language categories only, easier share of each category
-const UTIERS = {
-  easy:       [50, 0, 52, 51],
-  medium:     [3, 4, 5, 6, 7, 22, 44, 42, 41, 45],
-  hard:       [2, 8, 16, 17, 19, 24, 25, 13, 23, 35, 36, 46, 43, 53, 54],
-  expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 40, 33, 39],
-  impossible: [10, 27, 28, 34, 38]
+// Unlimited: no Finnish categories (and no Finnish-language songs anywhere: see englishOk)
+const FI_CATS = new Set([23, 24, 25, 26, 27, 28, 29, 30, 31])
+const UTIERS = Object.fromEntries(Object.entries(TIERS).map(([k, v]) => [k, v.filter(c => !FI_CATS.has(c))]))
+const rankOf = t => (t.sc || 0) % 1e6
+const bandOf = (list, d, c) => { const [lo, hi] = RBAND[d]; let l = list.filter(t => rankOf(t) >= lo && rankOf(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d)); return l }
+// one song from a list: a random artist first (not one heard in the last 8 songs), then one of their songs,
+// so a category full of Linkin Park or Skyrim tracks still rotates artists
+const pickSong = list => {
+  const fresh = list.filter(t => !used.has('s' + t.id)), base = fresh.length ? fresh : list
+  const byA = new Map()
+  for (const t of base) { const a = ck(t.artist); if (!byA.has(a)) byA.set(a, []); byA.get(a).push(t) }
+  let arts = [...byA.keys()].filter(a => !recentA.includes(a))
+  if (!arts.length) arts = [...byA.keys()].filter(a => a !== recentA[recentA.length - 1])
+  if (!arts.length) arts = [...byA.keys()]
+  const a = arts[Math.floor(Math.random() * arts.length)], songs = byA.get(a), t = songs[Math.floor(Math.random() * songs.length)]
+  recentA.push(a); if (recentA.length > 8) recentA.shift()
+  used.add('s' + t.id)
+  return t
 }
-const ELECTRONIC = new Set([24, 25, 26, 27, 28])
+const ELECTRONIC = new Set([17, 18, 19, 20, 21, 22])
 // non-English super hits allowed in Unlimited (only when Deezer also rates them as very popular)
 const FAMOUS = ['99 luftballons','dragostea din tei','despacito','gangnam style','macarena','la bamba','volare','nel blu dipinto di blu','sara perche ti amo','alors on danse','papaoutai','danza kuduro','gasolina','lambada','asereje','the ketchup song','bailando','mi gente','du hast','la vie en rose','con te partiro','bella ciao','l italiano','ai se eu te pego','derniere danse','waka waka','la camisa negra'].map(x => ck(x))
 const FAMOUS_RANK = 600000
@@ -704,7 +891,11 @@ const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','n
 // English songs only. Exceptions: listed super hits, and in electronic categories any non-English
 // track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
 const HIT_RANK = { easy: 800000, medium: 750000, hard: 700000, expert: 650000, impossible: 600000 }
+// Finnish artists who sing in English stay in Unlimited (Nightwish, HIM, Darude); any Finnish-language song is out
+const FI_EN = new Set(['nightwish','him','children of bodom','sonata arctica','stratovarius','apocalyptica','amorphis','lordi','the rasmus','insomnium','wintersun','beast in black','battle beast','swallow the sun','reckless love','hanoi rocks','negative','poets of the fall','sunrise avenue','michael monroe','brother firetribe','lost society','the 69 eyes','blind channel','bomfunk mcs','darude','waldos people','alma','isac elliot','saara aalto','lxandra','ville valo','von hertzen brothers','smack','norther','kalmah','omnium gatherum','ensiferum','turisas','tarot'])
+const finnish = t => { const a = norm(t.artist); return fiText(t.title, true) || fiStrong(t.title) || fiText(t.artist) || (FI_ARTISTS.has(a) && !FI_EN.has(a)) }
 const englishOk = (t, cat, d) => {
+  if (finnish(t)) return false
   const k = ck(t.title), rank = (t.sc || 0) % 1e6
   if (FAMOUS.some(f => k.includes(f))) return rank >= FAMOUS_RANK
   if (ELECTRONIC.has(cat) && !englishText(t)) return rank >= (HIT_RANK[d] || 700000)
@@ -729,12 +920,12 @@ const pills = (id, get, set, noteId, noteKey) => {
   show()
 }
 pills('catDiffs', () => catDiff, v => catDiff = v, 'catNote', 'cnote')
-const UNOTE = { mixed: 'A random level every song', easy: 'All-time hits, today\'s top hits, modern and throwback hits', medium: 'Decades 80s–2020s, pop, party, TikTok, karaoke', hard: '70s, classic rock, hip-hop, R&B, EDM, soundtracks', expert: '60s, punk, indie, soul, house, Eurovision, country', impossible: 'Nu metal, trance, drum & bass, reggae, video game music' }
+const UNOTE = { mixed: 'A random level every song', easy: 'The biggest hits worldwide', medium: 'Big hits most people know', hard: 'Well-known songs', expert: 'Genre favourites and album tracks', impossible: 'Deep cuts and niche genres' }
 let unlDiff = 'mixed', runDiff = 'ramp'
 const RNOTE = { ramp: 'Gets harder every song: Easy → Impossible, each round from a more niche category.', mixed: 'A random difficulty every song.', easy: 'All 5 songs at Easy.', medium: 'All 5 songs at Medium.', hard: 'All 5 songs at Hard.', expert: 'All 5 songs at Expert.', impossible: 'All 5 songs at Impossible.' }
 { const show = () => { document.querySelectorAll('#runDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === runDiff)); $('runNote').textContent = RNOTE[runDiff] }
   $('runDiffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; runDiff = b.dataset.d; show() }; show() }
-{ const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · English-language songs, each category\'s biggest hits' }
+{ const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · English-language songs only' }
   $('unlDiffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; unlDiff = b.dataset.d; show() }; show() }
 
 const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best')) || {} } catch { return {} } }
@@ -754,9 +945,9 @@ async function start(cfg) {
     pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
     if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
-    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set()
+    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; yearSkips = 0
     run = { rounds: [], label: cfg.label }
-    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 62 categories' : pool.length + ' songs · ' + cfg.label
+    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 36 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
     msg.textContent = ''; updHint()
     view('game')
@@ -772,8 +963,10 @@ const addKey = t => { const k = canon(t.title) + '|' + ck(t.artist); return pool
 function levelFor(n) { return cfgDiff === 'ramp' ? LEVELS[Math.min(n, LEVELS.length - 1)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff }
 // pick a category of level d with enough songs; tries the tier's categories in random order
 async function pickFor(d, say) {
-  const order = (mode === 'endless' ? UTIERS : TIERS)[d].slice().sort(() => Math.random() - .5)
-  for (const c of order) { const list = await catTracks(c, say || (() => {})); if (list.length >= 5) return { d, c, list } }
+  const T = mode === 'endless' ? UTIERS : TIERS, shuf = a => a.slice().sort(() => Math.random() - .5)
+  // the level's own categories first, then any other category that has songs at this fame level
+  const order = [...new Set(shuf(T[d]).concat(shuf(Object.values(T).flat())))]
+  for (const c of order) { const list = await catTracks(c, say || (() => {})), band = bandOf(list, d, c); if (band.length >= 8) return { d, c, list, band } }
   if (d !== 'easy') return pickFor('easy', say)
   throw new Error('No songs loaded. Try again in a few seconds.')
 }
@@ -783,6 +976,8 @@ const startEndless = () => start({ mode: 'endless', diff: unlDiff, cats: BIG, to
 const LIMIT = () => mode === 'endless' ? Infinity : ROUNDS
 $('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } startCats() }
 $('playRun').onclick = startRun
+// ?audit exposes the song lists and filters to the browser console, for checking categories
+if (/[?&]audit\b/.test(location.search)) window.T = { CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf }
 $('playEndless').onclick = startEndless
 
 function view(v) {
@@ -888,13 +1083,7 @@ async function newRound() {
   let lo, hi
   { const n = pool.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
   if (hi <= lo) { lo = 0; hi = pool.length }
-  const span = hi - lo
-  let idx = -1
-  for (let k = 0; k < 80 && idx < 0; k++) { const j = lo + Math.floor(Math.random() * span); if (!used.has(j)) idx = j }
-  if (idx < 0) { for (let j = lo; j < hi; j++) if (!used.has(j)) { idx = j; break } }
-  if (idx < 0) { for (let j = lo; j < hi; j++) used.delete(j); idx = lo + Math.floor(Math.random() * span) }
-  used.add(idx)
-  cur = pool[idx]
+  cur = pickSong(pool.slice(lo, hi))
   return playRound()
 }
 // run + Unlimited: song from the top 30% of a category picked for this round's level
@@ -906,12 +1095,7 @@ async function tieredRound() {
   curDiff = pk.d; curCat = CATS[pk.c][0]
   ladder = LADDER; playStart = '0'
   pk.list.forEach(t => addKey(t) && pool.push(t))
-  const share = SHARE[pk.d]
-  let top = pk.list.slice(0, Math.min(pk.list.length, Math.max(30, Math.ceil(share * pk.list.length))))
-  if (mode === 'endless') { const en = top.filter(t => englishOk(t, pk.c, pk.d)); if (en.length >= 5) top = en }
-  const fresh = top.filter(t => !used.has('s' + t.id))
-  cur = (fresh.length ? fresh : top)[Math.floor(Math.random() * (fresh.length || top.length))]
-  used.add('s' + cur.id)
+  cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
   $('poolInfo').textContent = run.label + ' · ' + pool.length + ' songs to guess from'
   return playRound()
 }
@@ -928,10 +1112,16 @@ async function playRound() {
     if (t.preview) cur.p = t.preview
     // playlists only list the main artist; the full record has every contributor
     cur.feat = (t.contributors || []).map(c => c.name).filter(n => n && ck(n) !== ck(cur.artist))
+    cur.year = +(t.release_date || '').slice(0, 4) || 0
   } catch {}
   if (me !== cur) return
+  // "2020 onwards" and decade categories: a song released before the category's first year is skipped
+  // (later dates are allowed: remasters carry the reissue year)
+  const minY = cur.c != null && OPT(cur.c).min
+  if (minY && cur.year && cur.year < minY && ++yearSkips < 6) { $('poolInfo').textContent = 'Finding a song from the right years…'; return newRound() }
+  yearSkips = 0
   if (!cur.p) {
-    if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('verdict').textContent = ''; return }
+    if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('rSrc').textContent = ''; $('verdict').textContent = ''; return }
     $('poolInfo').textContent = 'That song has no preview. Next song…'; return setTimeout(newRound, 600)
   }
   fails = 0
@@ -940,6 +1130,7 @@ async function playRound() {
   au.load()
   $('guesses').innerHTML = ladder.map((_, i) => '<li class="slot"><span class="n">' + (i + 1) + '</span><span class="t"></span></li>').join('')
   $('guess').value = ''; chosen = null; updGuessBtn()
+  $('guess').placeholder = cur.src ? 'Song, artist or ' + (SRC_KIND[cur.c] || 'source').toLowerCase().replace(' or ', ' / ') + ' · end with a space for an exact word' : 'Song or artist · end with a space for an exact word'
   $('inputArea').classList.remove('hide'); $('result').classList.add('hide')
   render()
   $('guess').focus({ preventScroll: true })
@@ -1027,8 +1218,14 @@ function advance(kind, text, tag) {
 }
 function submitGuess(p) {
   if (done) return
-  const val = p ? p.title : $('guess').value.trim()
+  const val = p ? (p.isSrc ? p.src : p.title) : $('guess').value.trim()
   if (!val) return
+  // a movie, game or anime picked from the list (or typed exactly) also counts
+  if (p && p.isSrc || !p && cur.src && sameSrc(val, cur.src)) {
+    const name = p ? p.src : val
+    if (sameSrc(name, cur.src)) { hist.push('win'); addGuess(hist.length - 1, name, 'win'); return finish(true) }
+    return advance('miss', name, '')
+  }
   const ok = p ? p.id === cur.id || same(p.title, cur.title) || ((same(p.artist, cur.artist) || (cur.feat || []).some(f => same(p.artist, f))) && sameTitle(p.title, cur.title)) : same(val, cur.title) || sameTitle(val, cur.title)
   if (ok) { hist.push('win'); addGuess(hist.length - 1, p ? p.title + ' – ' + p.artist : val, 'win'); return finish(true) }
   const mainHit = p && same(p.artist, cur.artist), featHit = p && !mainHit && (cur.feat || []).some(f => same(p.artist, f))
@@ -1054,6 +1251,7 @@ function finish(win, why) {
   $('cover').src = cur.cover || ''
   $('rTitle').textContent = cur.full
   $('rArtist').textContent = cur.artist + (cur.feat && cur.feat.length && !/feat|ft\.|\bwith\b/i.test(cur.full) ? ' (feat. ' + cur.feat.join(', ') + ')' : '')
+  $('rSrc').textContent = cur.src ? 'From: ' + cur.src : ''
   $('rLink').href = cur.link || '#'
   render()
   fx($('cover'), 'iris'); fx($('rMeta'), 'rise')
@@ -1075,7 +1273,7 @@ $('resetStats').onclick = () => { stats = { played: 0, won: 0, streak: 0, best: 
 function hideSugs() { $('sugs').style.display = 'none'; sugIdx = -1; sugList = []; $('guess').setAttribute('aria-expanded', 'false'); $('guess').removeAttribute('aria-activedescendant') }
 // picking a suggestion only fills the box; Guess (or Enter) submits it
 function updGuessBtn() { $('submit').disabled = !$('guess').value.trim(); $('submit').textContent = chosen ? 'Guess this song' : 'Guess' }
-function choose(t) { chosen = t; $('guess').value = t.title + ' – ' + t.artist; hideSugs(); updGuessBtn(); $('guess').focus({ preventScroll: true }) }
+function choose(t) { chosen = t; $('guess').value = t.isSrc ? t.src : t.title + ' – ' + t.artist; hideSugs(); updGuessBtn(); $('guess').focus({ preventScroll: true }) }
 $('guess').oninput = () => {
   chosen = null; updGuessBtn()
   // the playing song is also found by its featured artists (Deezer lists them only in the full track record)
@@ -1098,10 +1296,18 @@ $('guess').oninput = () => {
   const hit = x => exact ? (vs(x).includes(c) || qWords.every(w => wordsOf(x).includes(w))) : short ? words(x).some(w => w.startsWith(c)) : has(x, c)
   sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || (!short && !exact && has(t.title + ' ' + t.artist, c)))
     .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2])
+  // soundtrack rounds: the movie, game or anime is an answer too (up to 3, listed first)
+  if (cur && cur.src && !done) {
+    const seenS = new Set(), srcs = []
+    for (const t of pool) if (t.src && !seenS.has(srcKey(t.src)) && hit(t.src)) { seenS.add(srcKey(t.src)); srcs.push(t.src) }
+    srcs.sort((a, b) => (norm(b).startsWith(q) - norm(a).startsWith(q)) || a.length - b.length)
+    sugList = srcs.slice(0, 3).map(x => ({ isSrc: true, src: x })).concat(sugList).slice(0, 8)
+  }
   sugIdx = -1
   const box = $('sugs'); box.innerHTML = ''
   sugList.forEach(t => {
     const d = document.createElement('div'); d.setAttribute('role', 'option'); d.id = 'sug' + box.children.length; d.setAttribute('aria-selected', 'false')
+    if (t.isSrc) { d.append(t.src + ' '); const sm = document.createElement('small'); sm.textContent = '– ' + (SRC_KIND[cur.c] || 'Movie, game or anime'); d.append(sm); d.onmousedown = e => { e.preventDefault(); choose(t) }; box.append(d); return }
     d.append(t.title + ' ')
     const fx2 = featOf(t).filter(f => !/feat|ft\./i.test(t.title)), sm = document.createElement('small'); sm.textContent = '– ' + t.artist + (fx2.length ? ' (feat. ' + fx2.join(', ') + ')' : ''); d.append(sm)
     d.onmousedown = e => { e.preventDefault(); choose(t) }
