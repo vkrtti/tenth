@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#0f0d0d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23191414'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231DB954'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23191414'/%3E%3C/svg%3E">
 <meta property="og:title" content="Tenth — name the song from 0.1 s">
-<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 55 categories.">
+<meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 62 categories.">
 <meta property="og:type" content="website">
 <title>Tenth — song guessing game</title>
-<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 55 categories, free Deezer previews.">
+<meta name="description" content="Name the song from a tenth of a second of audio. Unlimited rounds, 62 categories, free Deezer previews.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -360,7 +360,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215030739'
+const BUILD = '20261215031103'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -507,7 +507,15 @@ const CATS = [
  ['Throwback mix', ['80s 90s 2000s hits','throwback hits','throwback party','90s 2000s hits','80s 90s hits','nostalgia hits','retro hits','best of 80s 90s 00s']],
  ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','biggest hits 2015','pop hits 2019']],
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','metal classics']],
- ['All-time hip-hop & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']]
+ ['All-time hip-hop & R&B', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rnb classics','90s hip hop','2000s hip hop','rap hits','throwback rnb']],
+ // Finnish (indices 55-61; earlier ones keep their numbers so saved song lists stay valid)
+ ['Suomirock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock']],
+ ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit']],
+ ['Iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät']],
+ ['Suomi 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit']],
+ ['Suomi 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku']],
+ ['Suomi today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026']],
+ ['Suomi bilebiisit', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat']]
 ]
 const GROUPS = [
  ['Big mixes', [50,51,52,53,54]],
@@ -515,7 +523,8 @@ const GROUPS = [
  ['Rock', [8,9,10,11,12,13,14,15]],
  ['Hip-hop & soul', [16,17,18,19,20,21]],
  ['Pop & dance', [22,23,24,25,26,27,28,29]],
- ['Around the world', [47,48,49,30,31,32,33,34]],
+ ['Finnish', [47,48,55,56,57,58,59,60,61]],
+ ['Around the world', [49,30,31,32,33,34]],
  ['Screens & moods', [35,36,37,38,39,40,41,42,43,44,45,46]]
 ]
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
