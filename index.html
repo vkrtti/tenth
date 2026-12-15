@@ -394,7 +394,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215040657'
+const BUILD = '20261215041228'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -693,18 +693,29 @@ const UTIERS = {
   impossible: [10, 27, 28, 34, 38]
 }
 const ELECTRONIC = new Set([24, 25, 26, 27, 28])
-// world-famous non-English songs that still belong in Unlimited
-const FAMOUS = ['99 luftballons','dragostea din tei','despacito','gangnam style','macarena','la bamba','du hast','sonne','engel','ich will','alors on danse','papaoutai','moskau','dschinghis khan','gasolina','lambada','bailando','danza kuduro','ai se eu te pego','asereje','the ketchup song','bamboleo','volare','nel blu dipinto di blu','tu vuo fa l americano','l italiano','felicita','ti amo','joe le taxi','non je ne regrette rien','la vie en rose','les champs elysees','derniere danse','formidable','atemlos durch die nacht','major tom','da da da','rock me amadeus','der kommissar','mi gente','taki taki','vivir mi vida','la gozadera','calma','con te partiro','nessun dorma','besame mucho','oye como va','la isla bonita','waka waka','livin la vida loca','hips dont lie','limbo','dura','la camisa negra','corazon espinado','mambo no 5','kalinka','ella elle l a','tous les memes','dernier danse','99 red balloons','sarà perche ti amo','sara perche ti amo','la tortura','bella ciao'].map(x => ck(x))
+// non-English super hits allowed in Unlimited (only when Deezer also rates them as very popular)
+const FAMOUS = ['99 luftballons','dragostea din tei','despacito','gangnam style','macarena','la bamba','volare','nel blu dipinto di blu','sara perche ti amo','alors on danse','papaoutai','danza kuduro','gasolina','lambada','asereje','the ketchup song','bailando','mi gente','du hast','la vie en rose','con te partiro','bella ciao','l italiano','ai se eu te pego','derniere danse','waka waka','la camisa negra'].map(x => ck(x))
+const FAMOUS_RANK = 600000
+// artists who mostly sing in other languages: their songs only pass as listed super hits
+const NON_EN_ARTISTS = new Set(['bad bunny','karol g','j balvin','ozuna','daddy yankee','rauw alejandro','feid','peso pluma','anuel aa','maluma','nicky jam','myke towers','quevedo','bizarrap','rosalia','sebastian yatra','manuel turizo','camilo','morat','aitana','tini','romeo santos','prince royce','farruko','wisin','yandel','jhayco','young miko','grupo frontera','junior h','natanael cano','eslabon armado','fuerza regida','pedro capo','luis fonsi','enrique iglesias','marc anthony','carlos vives','aya nakamura','gims','tiakola','ninho','jul','sch','pnl','nekfeu','stromae','indila','angele','vitaa','soolking','booba','damso','orelsan','kendji girac','zaz','christophe mae','louane','eros ramazzotti','laura pausini','andrea bocelli','tiziano ferro','umberto tozzi','toto cutugno','al bano','ricchi e poveri','mahmood','blanco','annalisa','rammstein','nena','dschinghis khan','helene fischer','apache 207','capital bra','cro','mark forster','tokio hotel','o zone','michel telo','psy','los del rio','ritchie valens','dalida','edith piaf'])
 // strong words count alone; short ambiguous ones (la, de, y, mi…) need two different ones
-const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans)([^a-z]|$)/
+const FOREIGN = /(^|[^a-z])(los|las|que|amor|corazon|mujer|baila|bailar|noche|quiero|und|ich|nicht|mein|dich|liebe|nacht|je|les|pas|moi|toi|une|och|jag|det|che|sei|amore|sono|você|meu|esta|eres|todo|nada|para|pero|aber|wir|ist|nous|vous|avec|dans|verano|fuego|cielo|besos?|loca|loco|chica|amigos?|porque|mundo|ojos|boca|corazón|sin|con|por|yo|ella|calma|moskau|liebe|herz)([^a-z]|$)/
 const SHORTF = new Set(['de','la','el','y','mi','tu','te','le','un','il','ma','non','ja','ei','et','est','mon','der','die','das','mit','eu','me','es'])
-const englishOk = (t, cat) => {
-  if (ELECTRONIC.has(cat)) return true
-  const k = ck(t.title)
-  if (FAMOUS.some(f => k.includes(f))) return true
-  const l = (t.title || '').toLowerCase()
-  if (/[^\x00-\x7f’‘“”–—…]/.test(l.replace(/[éèà]/g, ''))) return false   // letters outside English (é/à kept: Beyoncé, déjà vu)
-  if ((l.match(/[éèà]/g) || []).length > 1 && !/deja vu|déjà vu/.test(l)) return false   // several accents: French or Spanish
+// English songs only. Exceptions: listed super hits, and in electronic categories any non-English
+// track that is a real hit; the easier the round, the more popular it must be (Deezer rank, 0–1,000,000)
+const HIT_RANK = { easy: 800000, medium: 750000, hard: 700000, expert: 650000, impossible: 600000 }
+const englishOk = (t, cat, d) => {
+  const k = ck(t.title), rank = (t.sc || 0) % 1e6
+  if (FAMOUS.some(f => k.includes(f))) return rank >= FAMOUS_RANK
+  if (ELECTRONIC.has(cat) && !englishText(t)) return rank >= (HIT_RANK[d] || 700000)
+  return englishText(t)
+}
+const englishText = t => {
+  if (NON_EN_ARTISTS.has(norm(t.artist))) return false
+  const l0 = (t.title || '').toLowerCase()
+  // é/à only inside English loanwords: Beyoncé, café, déjà vu, Pokémon
+  const l = l0.replace(/beyoncé|café|déjà|pokémon|résumé|cliché|fiancée?|touché|naïve|josé|piña colada|señorita/g, m => m.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+  if (/[^\x00-\x7f’‘“”–—…]/.test(l)) return false   // letters outside English (é/à kept: Beyoncé, déjà vu)
   if (/(^|[^a-z])(j|l|d|qu|n|s|m|t)['’][aeiouyhé]|c['’]est/.test(l)) return false        // French contractions: j'assume, l'amour
   const bare = l.replace(/\(.*?\)|\[.*?\]/g, '')
   if (FOREIGN.test(bare)) return false
@@ -897,7 +908,7 @@ async function tieredRound() {
   pk.list.forEach(t => addKey(t) && pool.push(t))
   const share = SHARE[pk.d]
   let top = pk.list.slice(0, Math.min(pk.list.length, Math.max(30, Math.ceil(share * pk.list.length))))
-  if (mode === 'endless') { const en = top.filter(t => englishOk(t, pk.c)); if (en.length >= 5) top = en }
+  if (mode === 'endless') { const en = top.filter(t => englishOk(t, pk.c, pk.d)); if (en.length >= 5) top = en }
   const fresh = top.filter(t => !used.has('s' + t.id))
   cur = (fresh.length ? fresh : top)[Math.floor(Math.random() * (fresh.length || top.length))]
   used.add('s' + cur.id)
