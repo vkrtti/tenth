@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215225743'
+const BUILD = '20261215225936'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -412,7 +412,7 @@ let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 let yearSkips = 0, recentA = [], recentC = []
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
-let fails = 0, curCat = '', catLists = []
+let fails = 0, curCat = '', catLists = [], catBag = [], lastPc = null
 let vol = .8
 try { const v = parseFloat(localStorage.getItem('tenth-vol')); if (v >= 0 && v <= 1) vol = v } catch {}
 
@@ -1000,7 +1000,7 @@ async function start(cfg) {
     diag = {}
     let all = []
     const tiered = cfg.mode !== 'cats'
-    catLists = []
+    catLists = []; catBag = []; lastPc = null
     for (const [k, i] of (tiered ? [] : cfg.cats).entries()) { const l = await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))); if (l.length) catLists.push({ c: i, l: l.slice().sort((x, y) => fame(y) - fame(x)) }); all = all.concat(l) }
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
@@ -1168,7 +1168,11 @@ async function newRound() {
   ladder = D.ladder; playStart = D.start
   // several categories: each gets the same chance every round, however many songs it has;
   // the level then picks from that category's own ranking
-  const pc = catLists.length ? catLists[Math.floor(Math.random() * catLists.length)] : { l: pool }
+  // drawn from a shuffled bag that refills when empty, so 2 categories split a game 3–2, never 5–0
+  // (a song skipped by the checks is replaced from the same category)
+  if (catLists.length && !catBag.length && !(yearSkips && lastPc)) catBag = catLists.slice().sort(() => Math.random() - .5)
+  const pc = yearSkips && lastPc ? lastPc : catLists.length ? catBag.pop() : { l: pool }
+  lastPc = pc
   const src = catLists.length ? pc.l : pool
   curCat = catLists.length > 1 ? CATS[pc.c][0] : ''
   let lo, hi
