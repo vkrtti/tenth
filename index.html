@@ -96,7 +96,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <ol class="ramp" aria-label="Unlimited run: difficulty per round">
       <li>Easy</li><li>Medium</li><li>Hard</li><li>Expert</li><li>Impossible</li>
     </ol>
-    <p class="dnote">5-song run: each round moves to a more niche category, always its best-known songs. Every song: 0.1 s → 16 s, 7 tries.</p>
+    <p class="dnote">5-song run: each round moves to a more niche category, always its biggest hits. Every song: 0.1 s → 16 s, 7 tries.</p>
     <div class="modes"><button class="split" id="playRun"><span>Start a 5-song run</span><em aria-hidden="true">›</em></button></div>
     <div class="unl">
       <p class="unlh" id="unlL">Unlimited: endless songs at the difficulty you pick</p>
@@ -377,7 +377,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215033227'
+const BUILD = '20261215033916'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -581,7 +581,8 @@ async function limit(jobs, n) {
 }
 const MAX = 2500, PER_Q = 4, catCache = new Map()
 // every category keeps only its best-known half (min 60 songs): the long tail is songs almost nobody knows
-const keepHalf = list => list.slice(0, Math.max(Math.min(60, list.length), Math.ceil(list.length * .5)))
+const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .6 * (rank / 1e6) + .4 * Math.min(hits, 6) / 6 }
+const keepHalf = list => list.slice().sort((a, b) => fame(b) - fame(a)).slice(0, Math.max(Math.min(60, list.length), Math.ceil(list.length * .5)))
 // Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
 // artist (many sing in English), or an artist with 2+ Finnish-looking songs in the same category
 const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon oot yö sydän rakkaus minä sinä olen tänään taas aina kaikki tule tulee mitä miksi missä kanssa niin vaan tai kuin pois enää koska kotiin ilta kesä talvi kaupunki vielä vain kaks yks mut sut mua sua meille elämä maailma päivä nainen mies tyttö poika suomi helsinki oulu tampere turku ole oli olla jos kuka tää tuu nää mut älä anna ota sinne täällä siellä kaunis pieni iso uusi vanha hyvä paha yksin kaksin mulle sulle mun sun meidän teidän heidän joka tämä tuo nyt sitten vielä'.split(' '))
@@ -642,11 +643,11 @@ const SHORT = { easy: 'Easy', medium: 'Med', hard: 'Hard', expert: 'Exp', imposs
 const DIFFS = {
   ramp:       { name: 'Unlimited',  cats: BIG, top: 1e9, note: '', cnote: '' },
   mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round', cnote: 'A random difficulty every round' },
-  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 10% of the songs' },
-  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'The next 10%: still well known' },
-  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'Songs ranked 20–30% in the category' },
-  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'Songs ranked 30–40% in the category' },
-  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 40–50%: the deepest it goes' }
+  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 5% of the songs' },
+  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'Songs ranked 5–12%: still well known' },
+  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'Songs ranked 12–22% in the category' },
+  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'Songs ranked 22–35% in the category' },
+  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 35–50%: the deepest it goes' }
 }
 for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
 // 5-song run and Unlimited: a harder round draws from a more niche category,
@@ -658,7 +659,8 @@ const TIERS = {
   expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 30, 39, 40, 33, 49, 55, 57],
   impossible: [10, 18, 27, 28, 31, 32, 34, 37, 38, 48, 56, 58, 59, 60, 61]
 }
-const TOP = .6   // of the kept half = best-known 30% of the category
+// run + Unlimited: share of the kept half per level (x0.5 = share of the full category: 10%, 15%, 20%, 25%, 30%)
+const SHARE = { easy: .2, medium: .3, hard: .4, expert: .5, impossible: .6 }
 // Unlimited: English-language categories only, easier share of each category
 const UTIERS = {
   easy:       [50, 0, 52, 51],
@@ -667,7 +669,6 @@ const UTIERS = {
   expert:     [1, 9, 11, 12, 14, 15, 20, 21, 26, 29, 40, 33, 39],
   impossible: [10, 27, 28, 34, 38]
 }
-const UTOP = .5  // of the kept half = best-known 25%
 const ELECTRONIC = new Set([24, 25, 26, 27, 28])
 // world-famous non-English songs that still belong in Unlimited
 const FAMOUS = ['99 luftballons','dragostea din tei','despacito','gangnam style','macarena','la bamba','du hast','sonne','engel','ich will','alors on danse','papaoutai','moskau','dschinghis khan','gasolina','lambada','bailando','danza kuduro','ai se eu te pego','asereje','the ketchup song','bamboleo','volare','nel blu dipinto di blu','tu vuo fa l americano','l italiano','felicita','ti amo','joe le taxi','non je ne regrette rien','la vie en rose','les champs elysees','derniere danse','formidable','atemlos durch die nacht','major tom','da da da','rock me amadeus','der kommissar','mi gente','taki taki','vivir mi vida','la gozadera','calma','con te partiro','nessun dorma','besame mucho','oye como va','la isla bonita','waka waka','livin la vida loca','hips dont lie','limbo','dura','la camisa negra','corazon espinado','mambo no 5','kalinka','ella elle l a','tous les memes','dernier danse','99 red balloons','sarà perche ti amo','sara perche ti amo','la tortura','bella ciao'].map(x => ck(x))
@@ -685,7 +686,7 @@ const englishOk = (t, cat) => {
   return new Set(bare.split(/[^a-z]+/).filter(w => SHORTF.has(w))).size < 2
 }
 // category game: difficulty bands cover only the best-known half of a category (the far tail holds the stray songs)
-for (const [k, b] of Object.entries({ easy: [0, .2], medium: [.2, .4], hard: [.4, .6], expert: [.6, .8], impossible: [.8, 1] })) DIFFS[k].fband = b
+for (const [k, b] of Object.entries({ easy: [0, .1], medium: [.1, .24], hard: [.24, .44], expert: [.44, .7], impossible: [.7, 1] })) DIFFS[k].fband = b
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.d); show() }
@@ -694,7 +695,7 @@ const pills = (id, get, set, noteId, noteKey) => {
 pills('catDiffs', () => catDiff, v => catDiff = v, 'catNote', 'cnote')
 const UNOTE = { mixed: 'A random level every song', easy: 'All-time hits, today\'s top hits, modern and throwback hits', medium: 'Decades 80s–2020s, pop, party, TikTok, karaoke', hard: '70s, classic rock, hip-hop, R&B, EDM, soundtracks', expert: '60s, punk, indie, soul, house, Eurovision, country', impossible: 'Nu metal, trance, drum & bass, reggae, video game music' }
 let unlDiff = 'mixed'
-{ const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · English-language songs, best-known 25% of each category' }
+{ const show = () => { document.querySelectorAll('#unlDiffs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === unlDiff)); $('unlNote').textContent = UNOTE[unlDiff] + ' · English-language songs, each category\'s biggest hits' }
   $('unlDiffs').onclick = e => { const b = e.target.closest('button'); if (!b) return; unlDiff = b.dataset.d; show() }; show() }
 
 const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best')) || {} } catch { return {} } }
@@ -711,7 +712,7 @@ async function start(cfg) {
     for (const [k, i] of (tiered ? [] : cfg.cats).entries()) all = all.concat(await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))))
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
-    pool = all.sort((x, y) => y.sc - x.sc).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
+    pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
     if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set()
@@ -866,7 +867,7 @@ async function tieredRound() {
   curDiff = pk.d; curCat = CATS[pk.c][0]
   ladder = LADDER; playStart = '0'
   pk.list.forEach(t => addKey(t) && pool.push(t))
-  const share = mode === 'endless' ? UTOP : TOP
+  const share = SHARE[pk.d]
   let top = pk.list.slice(0, Math.min(pk.list.length, Math.max(30, Math.ceil(share * pk.list.length))))
   if (mode === 'endless') { const en = top.filter(t => englishOk(t, pk.c)); if (en.length >= 5) top = en }
   const fresh = top.filter(t => !used.has('s' + t.id))
