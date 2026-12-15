@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215224819'
+const BUILD = '20261215225743'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -412,7 +412,7 @@ let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 let yearSkips = 0, recentA = [], recentC = []
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
-let fails = 0, curCat = ''
+let fails = 0, curCat = '', catLists = []
 let vol = .8
 try { const v = parseFloat(localStorage.getItem('tenth-vol')); if (v >= 0 && v <= 1) vol = v } catch {}
 
@@ -1000,7 +1000,8 @@ async function start(cfg) {
     diag = {}
     let all = []
     const tiered = cfg.mode !== 'cats'
-    for (const [k, i] of (tiered ? [] : cfg.cats).entries()) all = all.concat(await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))))
+    catLists = []
+    for (const [k, i] of (tiered ? [] : cfg.cats).entries()) { const l = await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))); if (l.length) catLists.push({ c: i, l: l.slice().sort((x, y) => fame(y) - fame(x)) }); all = all.concat(l) }
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
     pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
@@ -1163,13 +1164,17 @@ async function newRound() {
   // difficulty for this round (Mixed picks one at random), then a song from that level's share of the pool
   if (mode !== 'cats') return tieredRound()
   curDiff = cfgDiff === 'ramp' ? LEVELS[Math.min(run.rounds.length, 4)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
-  curCat = ''
   const D = DIFFS[curDiff]
   ladder = D.ladder; playStart = D.start
+  // several categories: each gets the same chance every round, however many songs it has;
+  // the level then picks from that category's own ranking
+  const pc = catLists.length ? catLists[Math.floor(Math.random() * catLists.length)] : { l: pool }
+  const src = catLists.length ? pc.l : pool
+  curCat = catLists.length > 1 ? CATS[pc.c][0] : ''
   let lo, hi
-  { const n = pool.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
-  if (hi <= lo) { lo = 0; hi = pool.length }
-  cur = pickSong(pool.slice(lo, hi))
+  { const n = src.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
+  if (hi <= lo) { lo = 0; hi = src.length }
+  cur = pickSong(src.slice(lo, hi))
   return playRound()
 }
 // run + Unlimited: song from the top 30% of a category picked for this round's level
