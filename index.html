@@ -51,13 +51,14 @@ nav a::before{content:"";width:6px;height:6px;border-radius:50%;background:var(-
 nav a:hover{background:rgba(255,255,255,.08)}
 .streak{flex:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,0.048);border:1px solid var(--line)}
 .streak b{color:var(--acc2)}
-@media(max-width:720px){nav{display:none}.streak{margin-left:auto}}
+.hstats{display:flex;gap:8px;flex:none}
+@media(max-width:720px){nav{display:none}.hstats{margin-left:auto}}
 </style>
 <div class="wrap">
 <header>
   <div class="logo"><i></i>TENTH</div>
   <nav aria-label="Sections"><a href="#top">Play</a><a href="#pick">Categories</a><a href="#stats">Stats</a></nav>
-  <div class="streak tnum">Streak <b id="hStreak">0</b></div>
+  <div class="hstats"><div class="streak tnum hide" id="hPtsBox" aria-live="polite">Points <b id="hPts">0</b></div><div class="streak tnum">Streak <b id="hStreak">0</b></div></div>
 </header>
 </div>
 
@@ -396,7 +397,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216000022'
+const BUILD = '20261216002033'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -412,7 +413,7 @@ let ladderV = '0.1,0.5,1,2,4,8,16', startV = '0', chosen = null
 let yearSkips = 0, recentA = [], recentC = []
 let mode = 'cats', diffKey = 'mixed', catDiff = 'mixed', cfgDiff = 'mixed', curDiff = 'medium', run = { rounds: [] }, playStart = '0', used = new Set()
 const ROUNDS = 5
-let fails = 0, curCat = '', catLists = [], catBag = [], lastPc = null
+let poolNote = '', fails = 0, curCat = '', catLists = [], catBag = [], lastPc = null
 let vol = .8
 try { const v = parseFloat(localStorage.getItem('tenth-vol')); if (v >= 0 && v <= 1) vol = v } catch {}
 
@@ -1015,7 +1016,7 @@ async function start(cfg) {
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; recentC = []; yearSkips = 0
     run = { rounds: [], label: cfg.label }
-    $('poolInfo').textContent = tiered ? cfg.label + ' · songs from 37 categories' : pool.length + ' songs · ' + cfg.label
+    $('poolInfo').textContent = poolNote = tiered ? cfg.label + ' · songs from 37 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
     msg.textContent = ''; updHint()
     view('game')
@@ -1077,6 +1078,7 @@ function view(v) {
   stop()
   $('home').classList.toggle('hide', v !== 'home')
   $('game').classList.toggle('hide', v !== 'game')
+  $('hPtsBox').classList.toggle('hide', v !== 'game')
   $('summary').classList.toggle('hide', v !== 'summary')
   scrollTo({ top: 0 })
 }
@@ -1090,7 +1092,9 @@ function runLine() {
   ri.append(endless ? 'Song ' + at + ' · ' : 'Song ' + at + ' of ' + ROUNDS + ' · ')
   if (endless && cfgDiff === 'mixed') { const dd = document.createElement('span'); dd.className = 'dtag d-' + curDiff; dd.textContent = DIFFS[curDiff].name; ri.append(dd, ' · ') }
   if (curCat && !done) ri.append(curCat + ' · ')
-  const b = document.createElement('b'); b.textContent = pts + ' pts'; ri.append(b)
+  // points sit in the header next to the streak; the pill keeps only song number, level and category
+  if (ri.lastChild && / · $/.test(ri.lastChild.textContent)) ri.lastChild.textContent = ri.lastChild.textContent.replace(/ · $/, '')
+  const hp = $('hPts'), old = +hp.textContent; hp.textContent = pts; if (pts > old) fx(hp, 'bump')
   // progress strip
   const st = $('steps'); st.innerHTML = ''; st.classList.toggle('hide', endless)
   if (endless) return
@@ -1199,7 +1203,7 @@ async function tieredRound() {
   pk.list.forEach(t => addKey(t) && pool.push(t))
   const v = pk.v || await verified(pk)
   if (v && !used.has('s' + v.t.id)) { cur = commitSong(v.t); cur.pre = v.tr } else cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
-  $('poolInfo').textContent = run.label + ' · ' + pool.length + ' songs to guess from'
+  $('poolInfo').textContent = poolNote = run.label + ' · ' + pool.length + ' songs to guess from'
   return playRound()
 }
 // Deezer album genres that fit a category (85 Alternative, 106 Electro, 113 Dance, 116 Rap/Hip Hop, 152 Rock, 165 R&B, 464 Metal)
@@ -1311,6 +1315,7 @@ async function playRound() {
   } catch {}
   if (me !== cur) return
   if (why && ++yearSkips < 12) { $('poolInfo').textContent = 'Finding the next song…'; used.add('s' + cur.id); return newRound() }
+  if (yearSkips) $('poolInfo').textContent = poolNote
   yearSkips = 0
   if (!cur.p) {
     if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('rSrc').textContent = ''; $('verdict').textContent = ''; return }
