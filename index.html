@@ -414,7 +414,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216131850'
+const BUILD = '20261216183743'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -915,10 +915,34 @@ const bandOf = (list, d, c) => {
   const [lo, hi] = RBAND[d]; let l = list.filter(t => effRank(t) >= lo && effRank(t) < hi); if (mode === 'endless') l = l.filter(t => englishOk(t, c, d))
   m.set(key, l); return l
 }
+// no repeats across games: songs heard in this browser are remembered (the last 800, nothing else is kept), and a
+// new pick prefers songs not heard yet, then the ones heard longest ago. The 8-artist cooldown carries over too.
+// Like a music app's "fewer repeats" shuffle: a game no longer forgets what the last game played.
+const HKEY = 'tenth-heard', RKEY = 'tenth-ra'
+const skey = t => canon(t.title) + '|' + ck(t.artist)
+let heard = new Map()
+try { heard = new Map(JSON.parse(localStorage.getItem(HKEY)) || []) } catch {}
+const markHeard = t => {
+  if (!t || !t.title) return
+  const k = skey(t); heard.delete(k); heard.set(k, Date.now())
+  while (heard.size > 800) heard.delete(heard.keys().next().value)
+  try { localStorage.setItem(HKEY, JSON.stringify([...heard])) } catch {}
+}
+const raGet = () => { try { const a = JSON.parse(localStorage.getItem(RKEY)); return Array.isArray(a) ? a.slice(-8) : [] } catch { return [] } }
+const noteArtist = a => { recentA.push(a); if (recentA.length > 8) recentA.shift(); try { localStorage.setItem(RKEY, JSON.stringify(recentA)) } catch {} }
+// the same song under another id (single, album, compilation) counts as the same song
+const useSong = t => { used.add('s' + t.id); used.add('k' + skey(t)) }
+const unused = t => !used.has('s' + t.id) && !used.has('k' + skey(t))
+const freshest = l => {
+  const a = l.filter(t => unused(t) && !heard.has(skey(t)))
+  if (a.length) return a
+  const b = l.filter(unused).sort((x, y) => (heard.get(skey(x)) || 0) - (heard.get(skey(y)) || 0))
+  return b.slice(0, Math.max(1, Math.ceil(b.length / 2)))
+}
 // one song from a list: a random artist first (not one heard in the last 8 songs), then one of their songs,
 // so a category full of Linkin Park or Skyrim tracks still rotates artists
 const peekSong = (list, skip = []) => {
-  const fresh = list.filter(t => !used.has('s' + t.id) && !skip.includes(t)), base = fresh.length ? fresh : list.filter(t => !skip.includes(t))
+  const fresh = freshest(list.filter(t => !skip.includes(t))), base = fresh.length ? fresh : list.filter(t => !skip.includes(t))
   if (!base.length) return null
   const byA = new Map()
   for (const t of base) { const a = ck(t.artist); if (!byA.has(a)) byA.set(a, []); byA.get(a).push(t) }
@@ -929,16 +953,17 @@ const peekSong = (list, skip = []) => {
   const songs = byA.get(arts[Math.floor(Math.random() * arts.length)])
   return songs[Math.floor(Math.random() * songs.length)]
 }
-const commitSong = t => { recentA.push(ck(t.artist)); if (recentA.length > 8) recentA.shift(); used.add('s' + t.id); return t }
+const commitSong = t => { noteArtist(ck(t.artist)); useSong(t); return t }
 // run + Unlimited: find a song of the pick's level that passes every check, testing 3 candidates at a time
 async function verified(pk) {
   const band = pk.band || bandOf(pk.list, pk.d, pk.c)
   for (let k = 0; k < 4; k++) {
     const cands = []
-    for (let j = 0; j < 3; j++) { const t = peekSong(band, cands); if (t) cands.push(t) }
+    // Expert and Impossible turn down more candidates (signature hits), so they test 4 at a time
+    for (let j = 0, n = pk.d === 'expert' || pk.d === 'impossible' ? 4 : 3; j < n; j++) { const t = peekSong(band, cands); if (t) cands.push(t) }
     if (!cands.length) return null
     const res = await Promise.all(cands.map(async t => {
-      try { const tr = await dz('track/' + t.id); const w = tr && tr.id ? await checkSong(t, tr, pk.d) : 'gone'; if (w) { used.add('s' + t.id); return null } return { t, tr } } catch { return null }
+      try { const tr = await dz('track/' + t.id); const w = tr && tr.id ? await checkSong(t, tr, pk.d) : 'gone'; if (w) { useSong(t); return null } return { t, tr } } catch { return null }
     }))
     const ok = res.find(Boolean)
     if (ok) return ok
@@ -946,15 +971,14 @@ async function verified(pk) {
   return null
 }
 const pickSong = list => {
-  const fresh = list.filter(t => !used.has('s' + t.id)), base = fresh.length ? fresh : list
+  const fresh = freshest(list), base = fresh.length ? fresh : list
   const byA = new Map()
   for (const t of base) { const a = ck(t.artist); if (!byA.has(a)) byA.set(a, []); byA.get(a).push(t) }
   let arts = [...byA.keys()].filter(a => !recentA.includes(a))
   if (!arts.length) arts = [...byA.keys()].filter(a => a !== recentA[recentA.length - 1])
   if (!arts.length) arts = [...byA.keys()]
   const a = arts[Math.floor(Math.random() * arts.length)], songs = byA.get(a), t = songs[Math.floor(Math.random() * songs.length)]
-  recentA.push(a); if (recentA.length > 8) recentA.shift()
-  used.add('s' + t.id)
+  noteArtist(a); useSong(t)
   return t
 }
 const ELECTRONIC = new Set([17, 18, 19, 20, 21, 22])
@@ -1041,7 +1065,7 @@ async function start(cfg, btn) {
     pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
     if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
-    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; recentC = []; yearSkips = 0
+    mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = raGet(); recentC = []; yearSkips = 0
     run = { rounds: [], label: cfg.label, endless: !!cfg.endless }
     $('poolInfo').textContent = poolNote = tiered ? cfg.label + ' · songs from 37 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
@@ -1196,7 +1220,7 @@ setTimeout(async () => {
   for (const c of [0, 6, 1, 5, 2]) { if (!onHome()) return; try { await catTracks(c, () => {}) } catch {} await new Promise(r => setTimeout(r, 300)) }
 }, 1500)
 // ?audit exposes the song lists and filters to the browser console, for checking categories
-if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf, LEVELS }
+if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, signature, get xcount() { return xcount }, get heard() { return heard }, skey, freshest, get CAT_CAP() { return CAT_CAP }, get used() { return used }, get recentA() { return recentA }, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf, LEVELS }
 if (window.T) { const sc = document.createElement('script'); sc.src = 'audit.js?' + BUILD; document.head.append(sc) }
 $('playEndless').onclick = startEndless
 
@@ -1331,7 +1355,17 @@ async function newRound() {
   let lo, hi
   { const n = src.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
   if (hi <= lo) { lo = 0; hi = src.length }
-  cur = pickSong(src.slice(lo, hi))
+  // a category full of hits (Modern hits) has hits in its lower half too: Turn Down for What sat at 65% of the
+  // ranking, inside Impossible. Expert and Impossible take only songs that are not big hits worldwide, going
+  // deeper into the category's own ranking when needed (still rarer songs of the picked category)
+  const ok = CAT_CAP[curDiff] ? t => effRank(t) < CAT_CAP[curDiff] && xcount(t) < XMAX[curDiff] : () => true
+  // when the level's share runs out of unplayed songs (a long Unlimited game), it widens step by step,
+  // first deeper into the ranking, then both ways, instead of repeating a song
+  const left = l => l.filter(unused).length
+  let slice = src.slice(lo, hi).filter(ok)
+  for (const [a, b] of [[lo, src.length], [Math.max(0, lo - (hi - lo)), src.length], [0, src.length]]) { if (left(slice) >= 5) break; slice = src.slice(a, b).filter(ok) }
+  if (left(slice) < 1) slice = src.slice(lo, hi)
+  cur = pickSong(slice)
   return playRound()
 }
 // run + Unlimited: song from the top 30% of a category picked for this round's level
@@ -1345,7 +1379,7 @@ async function tieredRound() {
   ladder = LADDER; playStart = '0'
   pk.list.forEach(t => addKey(t) && pool.push(t))
   const v = pk.v || await verified(pk)
-  if (v && !used.has('s' + v.t.id)) { cur = commitSong(v.t); cur.pre = v.tr } else cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
+  if (v && unused(v.t)) { cur = commitSong(v.t); cur.pre = v.tr } else cur = pickSong(pk.band || bandOf(pk.list, pk.d, pk.c))
   $('poolInfo').textContent = poolNote = run.label + ' · ' + pool.length + ' songs to guess from'
   return playRound()
 }
@@ -1363,6 +1397,38 @@ const DECADE_END = { 8: 1969, 9: 1979, 10: 1989, 11: 1999, 12: 2009, 13: 2019 }
 const EN_WORDS = new Set("the a an i you me my your we us our he she it they them him her his this that is are was be been am do dont don't did not no yes all and or but if so to of in on at for with from up down out off over into like love baby girl boy man heart night day time life world way go going gone get got want need know feel make take give come back home good bad new old one two more never ever always just only still let say tell see look think call can can't cant won't wont will would should could i'm im you're youre it's its what when where why who how here there now tonight forever again away right wrong last first little big hot cold high low fire light dark dance party music song sun moon star stars sky rain blue red black white gold money dream dreams eyes hands mind soul body free alone together without about around".split(' '))
 const enClear = s => (s || '').toLowerCase().replace(/[’']/g, "'").split(/[^a-z']+/).some(w => EN_WORDS.has(w))
 const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re-?recorded|greatest hits|best of|the essential|anthology|the collection/i
+// Expert and Impossible are for songs most people don't know. Deezer rank is how much a song is streamed now,
+// so an older mega-hit can sink below the line (Turn Down for What: 736k). Three more signals, as with
+// music-quiz games that judge how well known a song is rather than how much it streams today:
+// - categories mode: a song whose best version is ranked this high is a hit anywhere, whatever the category
+const CAT_CAP = { expert: 790000, impossible: 720000 }
+// - a song found in several categories' lists is widely known (Turn Down for What is in 6)
+const XMAX = { expert: 4, impossible: 3 }
+const xIdx = { n: -1, m: new Map() }
+const xcount = t => {
+  if (xIdx.n !== catCache.size) {
+    xIdx.n = catCache.size; xIdx.m = new Map()
+    for (const l of catCache.values()) for (const k of new Set(l.map(skey))) xIdx.m.set(k, (xIdx.m.get(k) || 0) + 1)
+  }
+  return xIdx.m.get(skey(t)) || 0
+}
+// - a signature hit: one of the 3 biggest songs of an artist with 1.5M+ fans (5 biggest and 700k+ fans for
+//   Impossible), or an artist's very biggest song when it is a hit itself (one-hit wonders: Savage Love, 40k fans)
+const artistSig = new Map()
+// fans and best-known songs of an artist, fetched once (the promise is kept, so parallel checks share one request)
+const artistData = tr => {
+  const id = tr.artist && tr.artist.id; if (!id) return Promise.resolve(null)
+  if (!artistSig.has(id)) artistSig.set(id, Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=5')])
+    .then(([info, tp]) => ({ fans: (info && info.nb_fan) || 0, top: ((tp && tp.data) || []).map(x => x.title_short || x.title) }))
+    .catch(() => { artistSig.delete(id); return null }))
+  return artistSig.get(id)
+}
+async function signature(t, tr, top = rankOf(t)) {
+  const a = await artistData(tr); if (!a) return 99
+  // Finland is a small market: a Finnish signature hit needs a tenth of the fans
+  const f = FI_CATS.has(t.c) ? .1 : 1, pos = a.top.findIndex(x => sameTitle(x, t.title))
+  return pos < 0 ? 99 : pos < 3 && a.fans >= 1.5e6 * f ? 1 : pos === 0 && effRank(t, top) >= 650000 ? 1 : pos < 5 && a.fans >= 7e5 * f ? 2 : 99
+}
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
@@ -1408,11 +1474,20 @@ async function checkSong(t, tr, d = curDiff) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
   }
-  // run and Unlimited: the most popular version of the song decides its level (Easy songs never land in Impossible)
-  if (mode !== 'cats' && RBAND[d]) {
+  // the most popular version of the song decides its level (Easy songs never land in Impossible): in run and
+  // Unlimited by the level's rank band, in categories mode by the cap for Expert and Impossible
+  const hard = d === 'expert' || d === 'impossible'
+  if (hard) artistData(tr)          // starts now, runs alongside the search below
+  let top = rankOf(t)
+  if ((mode !== 'cats' && RBAND[d]) || (mode === 'cats' && CAT_CAP[d])) {
     const r = await dz('search?q=' + encodeURIComponent('artist:"' + t.artist + '" track:"' + t.title + '"') + '&limit=6')
-    const top = Math.max(rankOf(t), ...((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).map(x => x.rank || 0))
-    if (effRank(t, top) >= RBAND[d][1]) return 'fame'
+    top = Math.max(rankOf(t), ...((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).map(x => x.rank || 0))
+    if (effRank(t, top) >= (mode === 'cats' ? CAT_CAP[d] : RBAND[d][1])) return 'fame'
+  }
+  if (hard) {
+    if (xcount(t) >= XMAX[d]) return 'fame'
+    const sig = await signature(t, tr, top)
+    if (sig === 1 || (sig === 2 && d === 'impossible')) return 'fame'
   }
   return ''
 }
@@ -1473,9 +1548,10 @@ async function playRound() {
     if (t.id && !pre && mode !== 'daily') why = await checkSong(cur, t)
   } catch {}
   if (me !== cur) return
-  if (why && ++yearSkips < 12) { $('poolInfo').textContent = 'Finding the next song…'; used.add('s' + cur.id); return newRound() }
+  if (why && ++yearSkips < 20) { $('poolInfo').textContent = 'Finding the next song…'; useSong(cur); return newRound() }
   if (yearSkips) $('poolInfo').textContent = poolNote
   yearSkips = 0
+  markHeard(cur)
   // daily: a song whose preview is gone is replaced by that day's spare, the same for everyone
   if (!cur.p && mode === 'daily' && cur.spare && !cur.isSpare) { const sp = run.toT(cur.spare); sp.isSpare = true; cur = sp; return playRound() }
   if (!cur.p) {
