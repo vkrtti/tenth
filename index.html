@@ -43,7 +43,7 @@ button{cursor:pointer;border:0;background:none}
 
 <style>
 header{display:flex;align-items:center;gap:16px;padding:22px 0}
-.logo{font-weight:800;font-size:22px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex:none}
+.logo{font-weight:800;font-size:22px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex:none;color:inherit;text-decoration:none;border-radius:8px}.logo:hover{opacity:.85}
 .logo i{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(29,185,84,.25)}
 nav{margin:0 auto;display:flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,0.04)}
 nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:7px 16px;border-radius:999px;display:flex;align-items:center;gap:8px}
@@ -56,7 +56,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </style>
 <div class="wrap">
 <header>
-  <div class="logo"><i></i>TENTH</div>
+  <a class="logo" href="./" id="logoHome" aria-label="Tenth, back to the main page"><i></i>TENTH</a>
   <nav aria-label="Sections"><a href="#top">Play</a><a href="#pick">Categories</a><a href="#stats">Stats</a></nav>
   <div class="hstats"><div class="streak tnum hide" id="hPtsBox" aria-live="polite">Points <b id="hPts">0</b></div><div class="streak tnum">Streak <b id="hStreak">0</b></div></div>
 </header>
@@ -397,7 +397,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216004050'
+const BUILD = '20261216020645'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1083,6 +1083,8 @@ function view(v) {
   $('summary').classList.toggle('hide', v !== 'summary')
   scrollTo({ top: 0 })
 }
+// the logo goes back to the main page without a reload (a game in progress just stops)
+$('logoHome').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); view('home'); history.replaceState(null, '', location.pathname + location.search) }
 $('change').onclick = e => { e.preventDefault(); run.rounds.length ? showSummary() : (view('home'), $('pick').scrollIntoView()) }
 
 function runLine() {
