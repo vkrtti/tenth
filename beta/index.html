@@ -1355,15 +1355,16 @@ async function newRound() {
   let lo, hi
   { const n = src.length; lo = Math.floor(D.fband[0] * n); hi = Math.ceil(D.fband[1] * n); if (hi - lo < 30) { const mid = (lo + hi) / 2; lo = Math.max(0, Math.round(mid - 15)); hi = Math.min(n, lo + 30); lo = Math.max(0, hi - 30) } }
   if (hi <= lo) { lo = 0; hi = src.length }
-  let slice = src.slice(lo, hi)
   // a category full of hits (Modern hits) has hits in its lower half too: Turn Down for What sat at 65% of the
   // ranking, inside Impossible. Expert and Impossible take only songs that are not big hits worldwide, going
   // deeper into the category's own ranking when needed (still rarer songs of the picked category)
-  if (CAT_CAP[curDiff]) {
-    const ok = t => effRank(t) < CAT_CAP[curDiff] && xcount(t) < XMAX[curDiff]
-    let s = slice.filter(ok); if (s.length < 12) s = src.slice(lo).filter(ok)
-    if (s.length >= 6) slice = s
-  }
+  const ok = CAT_CAP[curDiff] ? t => effRank(t) < CAT_CAP[curDiff] && xcount(t) < XMAX[curDiff] : () => true
+  // when the level's share runs out of unplayed songs (a long Unlimited game), it widens step by step,
+  // first deeper into the ranking, then both ways, instead of repeating a song
+  const left = l => l.filter(unused).length
+  let slice = src.slice(lo, hi).filter(ok)
+  for (const [a, b] of [[lo, src.length], [Math.max(0, lo - (hi - lo)), src.length], [0, src.length]]) { if (left(slice) >= 5) break; slice = src.slice(a, b).filter(ok) }
+  if (left(slice) < 1) slice = src.slice(lo, hi)
   cur = pickSong(slice)
   return playRound()
 }
@@ -1414,14 +1415,16 @@ const xcount = t => {
 // - a signature hit: one of the 3 biggest songs of an artist with 1.5M+ fans (5 biggest and 700k+ fans for
 //   Impossible), or an artist's very biggest song when it is a hit itself (one-hit wonders: Savage Love, 40k fans)
 const artistSig = new Map()
+// fans and best-known songs of an artist, fetched once (the promise is kept, so parallel checks share one request)
+const artistData = tr => {
+  const id = tr.artist && tr.artist.id; if (!id) return Promise.resolve(null)
+  if (!artistSig.has(id)) artistSig.set(id, Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=5')])
+    .then(([info, tp]) => ({ fans: (info && info.nb_fan) || 0, top: ((tp && tp.data) || []).map(x => x.title_short || x.title) }))
+    .catch(() => { artistSig.delete(id); return null }))
+  return artistSig.get(id)
+}
 async function signature(t, tr, top = rankOf(t)) {
-  const id = tr.artist && tr.artist.id; if (!id) return 99
-  let a = artistSig.get(id)
-  if (!a) {
-    const [info, top] = await Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=5')])
-    a = { fans: (info && info.nb_fan) || 0, top: ((top && top.data) || []).map(x => x.title_short || x.title) }
-    artistSig.set(id, a)
-  }
+  const a = await artistData(tr); if (!a) return 99
   // Finland is a small market: a Finnish signature hit needs a tenth of the fans
   const f = FI_CATS.has(t.c) ? .1 : 1, pos = a.top.findIndex(x => sameTitle(x, t.title))
   return pos < 0 ? 99 : pos < 3 && a.fans >= 1.5e6 * f ? 1 : pos === 0 && effRank(t, top) >= 650000 ? 1 : pos < 5 && a.fans >= 7e5 * f ? 2 : 99
@@ -1474,6 +1477,7 @@ async function checkSong(t, tr, d = curDiff) {
   // the most popular version of the song decides its level (Easy songs never land in Impossible): in run and
   // Unlimited by the level's rank band, in categories mode by the cap for Expert and Impossible
   const hard = d === 'expert' || d === 'impossible'
+  if (hard) artistData(tr)          // starts now, runs alongside the search below
   let top = rankOf(t)
   if ((mode !== 'cats' && RBAND[d]) || (mode === 'cats' && CAT_CAP[d])) {
     const r = await dz('search?q=' + encodeURIComponent('artist:"' + t.artist + '" track:"' + t.title + '"') + '&limit=6')
