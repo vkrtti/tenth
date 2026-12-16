@@ -243,7 +243,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .ac{position:relative}
 #guess{width:100%;font-size:16px;padding:14px 16px;border-radius:12px;border:1px solid #6b6464;background:var(--deep);min-height:52px}
 #guess::placeholder{color:#958e8e}
-#sugs{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:50;background:#1f1a1a;border:1px solid rgba(255,255,255,.16);border-radius:12px;max-height:min(360px,60vh);overflow:auto;display:none;box-shadow:0 -12px 48px -12px #000}
+#sugs{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:50;background:#1f1a1a;border:1px solid rgba(255,255,255,.16);border-radius:12px;max-height:min(360px,60vh);overflow:auto;overscroll-behavior:contain;display:none;box-shadow:0 -12px 48px -12px #000}
 #sugs div{padding:10px 16px;cursor:pointer;font-size:15px}
 #sugs div small{color:var(--dim)}
 #sugs div.hi,#sugs div:hover{background:rgba(255,255,255,.08)}
@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216222443'
+const BUILD = '20261217003000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1776,25 +1776,38 @@ $('guess').oninput = () => {
   // words of the full text, brackets included, so "(feat. Bee)" counts
   const rawWords = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').split(/[^a-z0-9]+/).filter(Boolean)
   const wordsOf = x => norm(x).split(' ').concat(norm(x, 'n').split(' '), rawWords(x))
-  const artistIs = t => vs(t.artist).includes(c) || featOf(t).some(f => vs(f).includes(c))
-  // rank: exact artist or title first, then title starts with it, word in title, other matches; shorter titles first
-  const rank = t => { const n = norm(t.title), K = vs(t.title); return artistIs(t) || n === q || K.includes(c) ? 0 : n.startsWith(q) || K.some(k => k.startsWith(c)) ? 1 : n.includes(' ' + q) ? 2 : has(t.title, c) ? 3 : 4 }
+  // an artist typed in full: all their songs first, then the songs they feature on
+  const parts = x => (x || '').split(/\s*(?:,|&|\+|\bx\b|\band\b|\bwith\b|\bfeat\.?|\bft\.?|\bfeaturing\b)\s*/i).filter(Boolean)
+  const isC = x => vs(x).includes(c)
+  const mainIs = t => isC(t.artist) || isC(parts(t.artist)[0])
+  const featIs = t => {
+    if (mainIs(t)) return false
+    const m = (t.title || '').match(/[([]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)/i)
+    return parts(t.artist).slice(1).some(isC) || (m && parts(m[1]).some(isC)) || featOf(t).some(isC)
+  }
+  // rank: the artist's own songs and exact titles, their features, title starts with it, word in title, other matches
+  // an artist still being typed ("emin"): their songs come right after titles that start with it
+  const preIs = t => !exact && c.length >= 4 && vs(parts(t.artist)[0]).some(v => v.startsWith(c))
+  const rank = t => { const n = norm(t.title), K = vs(t.title); return mainIs(t) || n === q || K.includes(c) ? 0 : featIs(t) ? 1 : n.startsWith(q) || K.some(k => k.startsWith(c)) ? 2 : preIs(t) ? 3 : n.includes(' ' + q) ? 4 : has(t.title, c) ? 5 : 6 }
   // short searches match from the start of a word only, so "rnb" doesn't hit "BurnBridges"
   const words = x => vs(x).concat(norm(x).split(' '), norm(x, 'n').split(' '), rawWords(x))
   const short = c.length < 4
   const qWords = q.split(' ')
   const hit = x => exact ? (vs(x).includes(c) || qWords.every(w => wordsOf(x).includes(w))) : short ? words(x).some(w => w.startsWith(c)) : has(x, c)
-  sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || (!short && !exact && has(t.title + ' ' + t.artist, c)))
-    .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 8).map(x => x[2])
+  sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || featIs(t) || (!short && !exact && has(t.title + ' ' + t.artist, c)))
+    .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || (x[0] === 3 && x[2].artist.localeCompare(y[2].artist)) || (x[0] < 2 || x[0] === 3 ? x[2].title.localeCompare(y[2].title) : x[1] - y[1]))
+  // the whole list when an artist is typed in full (the box scrolls), otherwise the best 8
+  const full = sugList.some(x => mainIs(x[2]) || featIs(x[2]) || preIs(x[2]))
+  sugList = sugList.slice(0, full ? 150 : 8).map(x => x[2])
   // soundtrack rounds: the movie, game or anime is an answer too (up to 3, listed first)
   if (cur && cur.src && !done) {
     const seenS = new Set(), srcs = []
     for (const t of pool) if (t.src && !seenS.has(srcKey(t.src)) && hit(t.src)) { seenS.add(srcKey(t.src)); srcs.push(t.src) }
     srcs.sort((a, b) => (norm(b).startsWith(q) - norm(a).startsWith(q)) || a.length - b.length)
-    sugList = srcs.slice(0, 3).map(x => ({ isSrc: true, src: x })).concat(sugList).slice(0, 8)
+    sugList = srcs.slice(0, 3).map(x => ({ isSrc: true, src: x })).concat(sugList).slice(0, full ? 153 : 8)
   }
   sugIdx = -1
-  const box = $('sugs'); box.innerHTML = ''
+  const box = $('sugs'); box.innerHTML = ''; box.scrollTop = 0
   sugList.forEach(t => {
     const d = document.createElement('div'); d.setAttribute('role', 'option'); d.id = 'sug' + box.children.length; d.setAttribute('aria-selected', 'false')
     if (t.isSrc) { d.append(t.src + ' '); const sm = document.createElement('small'); sm.textContent = '– ' + (SRC_KIND[cur.c] || 'Movie, game or anime'); d.append(sm); d.onmousedown = e => { e.preventDefault(); choose(t) }; box.append(d); return }
@@ -1812,7 +1825,7 @@ $('guess').onkeydown = e => {
     e.preventDefault(); if (!items.length) return
     sugIdx = (sugIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
     ;[...items].forEach((x, i) => { x.classList.toggle('hi', i === sugIdx); x.setAttribute('aria-selected', i === sugIdx) })
-    $('guess').setAttribute('aria-activedescendant', 'sug' + sugIdx); items[sugIdx].scrollIntoView({ block: 'nearest' })
+    $('guess').setAttribute('aria-activedescendant', 'sug' + sugIdx); { const bx = $('sugs'), it = items[sugIdx]; if (it.offsetTop < bx.scrollTop) bx.scrollTop = it.offsetTop; else if (it.offsetTop + it.offsetHeight > bx.scrollTop + bx.clientHeight) bx.scrollTop = it.offsetTop + it.offsetHeight - bx.clientHeight }
   } else if (e.key === 'Enter') {
     e.preventDefault()
     if (sugIdx >= 0) choose(sugList[sugIdx])
