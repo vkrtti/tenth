@@ -41,7 +41,7 @@
     const n = data.days.length, todayIdx = ((dayNum(hki()) - dayNum(data.start)) % n + n) % n
     const from = todayIdx + 2, to = Math.min(n - 1, todayIdx + WINDOW)
     const used = new Set(); data.days.forEach(([a]) => a.forEach(e => e && used.add(key(e[1], e[2]))))
-    // 1. which songs in the window lost their preview
+    // 1. which songs in the window lost their preview (or, at Expert and Impossible, became too well known)
     const dead = []
     const slots = []
     for (let d = from; d <= to; d++) for (let w = 0; w < 2; w++) for (let L = 0; L < 5; L++) { const e = data.days[d][w][L]; if (e) slots.push([d, w, L, e]) }
@@ -49,7 +49,13 @@
     await Promise.all([1, 2, 3, 4].map(async () => {
       while (i < slots.length) {
         const [d, w, L, e] = slots[i++]
-        try { const tr = await T.dz('track/' + e[0]); if (!tr || !tr.id || !tr.preview) dead.push([d, w, L, e]) } catch (err) { /* network trouble: leave it, check next week */ }
+        try {
+          const tr = await T.dz('track/' + e[0])
+          if (!tr || !tr.id || !tr.preview) dead.push([d, w, L, e])
+          // Expert and Impossible: a song that has become too well known for its level (a signature hit, or
+          // ranked above the level) is replaced too, so the hard Daily slots stay hard
+          else if (w === 0 && L >= 3 && await T.checkSong({ id: e[0], title: e[1], artist: e[2], sc: tr.rank || 0, c: e[4] }, tr, LV[L]) === 'fame') dead.push([d, w, L, e])
+        } catch (err) { /* network trouble: leave it, check next week */ }
         state.progress = 'daily ' + i + '/' + slots.length
       }
     }))
