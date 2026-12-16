@@ -396,7 +396,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261215235709'
+const BUILD = '20261216000022'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -644,7 +644,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c16-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -691,14 +691,14 @@ const CATS = [
  ['Drum & bass', ['drum and bass','drum & bass anthems','liquid dnb','dnb classics','drum and bass 2025','dnb hits'], 0, 0, { must: /drum|dnb|d&b|d ?n ?b|bass|jungle|liquid/i }],
  // 23-31 Finnish
  ['Finnish all-time hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot','kaikkien aikojen suomihitit','suomi ikivihreät'], 0, 'fi'],
- ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi'],
- ['Finnish rock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi'],
- ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit'], 0, 'fi'],
- ['Finnish iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi'],
- ['Finnish 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit','kasarihitit','ysärihitit','90-luvun kotimaiset','80-luvun kotimaiset'], 0, 'fi'],
- ['Finnish 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku','2000-luvun kotimaiset','2010-luvun kotimaiset','nollaluvun suomihitit','suomipop 2010-luku'], 0, 'fi', { min: 1999 }],
- ['Finnish today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi', { min: 2020 }],
- ['Finnish party songs', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi'],
+ ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi', { must: /rap|räp|hip.?hop/i }],
+ ['Finnish rock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi', { must: /rock/i }],
+ ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit'], 0, 'fi', { must: /metal|metalli/i }],
+ ['Finnish iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi', { must: /iskelm|tanssi|lava|humppa/i }],
+ ['Finnish 80s & 90s', ['suomi 80-luku','suomi 90-luku','80-luvun suomihitit','90-luvun suomipop','90-luvun suomihitit','kasarihitit','ysärihitit','90-luvun kotimaiset','80-luvun kotimaiset'], 0, 'fi', { must: /80|90|kasari|ysäri/i }],
+ ['Finnish 2000s & 2010s', ['2000-luvun suomihitit','2010-luvun suomihitit','suomi 2000-luku','suomi 2010-luku','suomipop 2000-luku','2000-luvun kotimaiset','2010-luvun kotimaiset','nollaluvun suomihitit','suomipop 2010-luku'], 0, 'fi', { min: 1999 , must: /2000|2010|nolla|00|10/i }],
+ ['Finnish today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi', { min: 2020 , must: /202|uud|uutta|top|lista|hitit|kotimai/i }],
+ ['Finnish party songs', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi', { must: /bile|juhl|festari|party|karaoke|bilee/i }],
  // 32-35 moods
  ['One-hit wonders', ['one hit wonders','80s one hit wonders','90s one hit wonders','2000s one hit wonders','one hit wonders 70s','greatest one hit wonders'], 0, 0, { must: /one.?hit/i }],
  ['Christmas hits & classics', ['christmas songs','christmas hits','christmas classics','xmas','christmas pop','classic christmas'], 0, 0, { must: /christmas|xmas|x-mas|holiday/i }],
