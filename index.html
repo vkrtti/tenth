@@ -6,7 +6,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://api.deezer.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.dzcdn.net https://api.deezer.com; media-src https://*.dzcdn.net; connect-src 'self' https://*.dzcdn.net; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0f0d0d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23191414'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231DB954'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23191414'/%3E%3C/svg%3E">
+<link rel="icon" href="icons/favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:image" content="https://vkrtti.github.io/tenth/icons/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Tenth logo: the word tenth over a progress bar">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Tenth — name the song from 0.1 s">
 <meta property="og:description" content="Unlimited song guessing with 5 difficulties, or 5-round games from 37 categories.">
 <meta property="og:type" content="website">
@@ -43,8 +50,12 @@ button{cursor:pointer;border:0;background:none}
 
 <style>
 header{display:flex;align-items:center;gap:16px;padding:22px 0}
-.logo{font-weight:800;font-size:22px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;flex:none;color:inherit;text-decoration:none;border-radius:8px}.logo:hover{opacity:.85}
-.logo i{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(29,185,84,.25)}
+.logo{--s:21px;display:flex;flex-direction:column;gap:calc(var(--s)*.5);flex:none;color:inherit;text-decoration:none;border-radius:8px;padding:2px}.logo:hover{opacity:.85}
+/* the logo: the word tenth over a bar that has just started playing. The bar is live: it takes the colour of
+   the round's difficulty and fills as the clip grows, like the game's own timeline */
+.wm{display:block;height:var(--s);width:auto;fill:currentColor}
+.tbar{display:block;height:calc(var(--s)/3);border-radius:99px;background:#3a3434;overflow:hidden}
+.tbar i{display:block;height:100%;width:18%;min-width:calc(var(--s)/3);border-radius:inherit;background:var(--lc,#1DB954);transition:width .5s cubic-bezier(.2,.8,.2,1),background-color .4s}
 nav{margin:0 auto;display:flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,0.04)}
 nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:7px 16px;border-radius:999px;display:flex;align-items:center;gap:8px}
 nav a::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
@@ -56,7 +67,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 </style>
 <div class="wrap">
 <header>
-  <a class="logo" href="./" id="logoHome" aria-label="Tenth, back to the main page"><i></i>TENTH</a>
+  <a class="logo" href="./" id="logoHome" aria-label="Tenth, back to the main page"><svg class="wm" viewBox="0 0 214.5 60.0" aria-hidden="true" focusable="false"><path d="M51.2,42.5L52.2,44.3L52.9,45.0L54.6,45.7L55.7,45.8L57.0,45.6L58.2,45.1L59.1,44.3L59.8,43.1L78.7,43.1L78.1,45.5L77.2,47.7L76.1,49.8L74.7,51.8L73.0,53.6L70.2,55.9L68.0,57.2L65.7,58.3L63.2,59.1L59.3,59.9L56.5,60.0L53.3,59.8L48.7,58.9L45.9,57.8L43.3,56.4L40.9,54.7L38.9,52.7L36.3,49.1L34.6,44.9L33.6,40.2L33.4,36.8L33.6,33.4L34.6,28.7L36.3,24.5L38.0,22.0L39.9,19.8L43.3,17.1L47.3,15.2L51.7,14.0L56.5,13.6L61.4,14.0L65.8,15.1L69.8,17.1L73.2,19.7L75.1,21.8L76.7,24.3L78.5,28.4L79.3,31.4L79.6,34.7L79.7,37.3L79.4,39.9L50.8,39.9ZM61.4,30.6L60.8,29.4L59.4,28.2L57.6,27.6L55.4,27.6L53.5,28.2L52.8,28.7L51.7,30.1L51.0,32.1L61.6,32.1ZM112.6,59.4L112.6,35.4L112.4,33.2L111.6,31.3L110.9,30.3L109.9,29.5L108.3,28.7L106.3,28.4L104.2,28.7L102.5,29.5L101.6,30.3L100.9,31.3L100.2,33.2L99.9,35.4L99.9,59.4L82.1,59.4L82.1,14.1L99.9,14.1L99.9,21.0L101.1,19.5L103.1,17.5L105.5,15.8L107.3,14.9L109.3,14.3L112.6,13.8L115.7,13.9L117.5,14.1L120.8,15.1L122.2,15.9L124.8,17.8L127.0,20.4L127.9,21.9L129.3,25.2L129.7,27.0L130.3,31.0L130.4,59.4ZM24.3,59.4L19.9,59.1L16.1,58.3L12.9,56.8L10.3,54.8L8.2,52.2L6.8,49.0L5.9,45.2L5.6,40.9L5.6,29.0L0.0,29.0L0.0,14.1L5.6,14.1L5.6,3.2L23.5,3.2L23.5,14.1L30.8,14.1L30.8,29.0L23.5,29.0L23.5,41.2L23.6,42.3L23.9,43.1L24.9,44.0L26.3,44.2L31.0,44.3L31.0,59.4ZM152.7,59.1L148.9,58.3L145.7,56.8L143.1,54.8L141.0,52.2L139.6,49.0L138.7,45.2L138.4,40.9L138.4,29.0L132.8,29.0L132.8,14.1L138.4,14.1L138.4,3.2L156.2,3.2L156.2,14.1L163.6,14.1L163.6,29.0L156.2,29.0L156.2,41.2L156.3,42.3L156.7,43.1L157.7,44.0L159.1,44.2L163.8,44.3L163.8,59.4L157.0,59.4ZM196.7,35.4L196.5,33.2L195.7,31.3L194.5,29.9L193.0,28.9L191.1,28.5L189.6,28.5L188.3,28.7L186.6,29.5L185.7,30.3L185.0,31.3L184.4,32.5L184.0,34.6L184.0,59.4L166.2,59.4L166.2,0.0L184.0,0.0L184.0,21.0L186.5,18.1L189.6,15.8L191.4,14.9L193.4,14.3L196.7,13.8L199.8,13.9L201.6,14.1L204.8,15.1L207.7,16.8L210.1,19.0L211.1,20.4L212.7,23.5L213.8,27.0L214.2,28.9L214.5,33.2L214.5,59.4L196.7,59.4Z"/></svg><span class="tbar" aria-hidden="true"><i id="logoLit"></i></span></a>
   <nav aria-label="Sections"><a href="#top">Play</a><a href="#pick">Categories</a><a href="#stats">Stats</a></nav>
   <div class="hstats"><div class="streak tnum hide" id="hPtsBox" aria-live="polite">Points <b id="hPts">0</b></div><div class="streak tnum">Streak <b id="hStreak">0</b></div></div>
 </header>
@@ -90,22 +101,24 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .btn.alt{min-height:52px;padding:0 22px;font-size:16px;border-color:var(--acc);color:var(--ink)}
 .ghost.inl{margin:0 0 0 4px}
 .ghost{display:inline-block;margin:12px 0 0 18px;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.35)}
-.art{position:relative;aspect-ratio:1/1;max-height:460px;justify-self:center;width:100%}
-.art svg{width:100%;height:100%;overflow:visible}
-.doodle{position:absolute;pointer-events:none;opacity:.5}
+.art{--s:min(110px,9vw);position:relative;justify-self:center;align-self:start;margin-top:clamp(40px,8vw,110px);display:flex;flex-direction:column;gap:calc(var(--s)*.5);color:var(--ink)}
+.art .wm{height:var(--s)}
+.art .tbar{height:calc(var(--s)/3)}
+/* one loop of the game: the bar fills as the clip grows, through Easy, Medium, Hard, Expert and Impossible */
+.art .tbar i{width:18%;animation:heroPlay 12s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes heroPlay{0%,12%{width:18%;background:#1DB954}20%,32%{width:32%;background:#f5c542}40%,52%{width:50%;background:#ff8a3d}60%,72%{width:72%;background:#f3727f}80%,92%{width:100%;background:#b98cff}100%{width:18%;background:#1DB954}}
 #msg{min-height:24px;margin-top:16px;font-size:14px;color:var(--dim)}
 /* a button that is loading: spinner + progress text, so a slow first load never looks broken */
 .busy{position:relative;cursor:progress!important;opacity:1!important}
-.busy .spin{display:inline-block;width:16px;height:16px;margin-right:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;vertical-align:-3px;flex:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.busy .spin{animation:none;border-right-color:currentColor;opacity:.6}}
+.busy .spin{display:inline-block;position:relative;width:26px;height:8px;margin-right:10px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,currentColor 28%,transparent);vertical-align:1px;flex:none}
+.busy .spin::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:inherit;background:currentColor;animation:spin 1s cubic-bezier(.4,0,.2,1) infinite alternate}
+@keyframes spin{from{transform:translateX(0)}to{transform:translateX(122%)}}
+.btn.alt .spin::after,#load .spin::after,#loadEndless .spin::after{background:var(--acc)}
 #msg.err{color:var(--bad)}
-@media(max-width:820px){.hero{grid-template-columns:1fr;min-height:0}.art{max-width:300px;order:-1}}
+@media(max-width:820px){.hero{grid-template-columns:1fr;min-height:0}.art{display:none}}
 </style>
 <main class="wrap" id="top">
 <section class="hero" id="home">
-  <svg class="doodle" style="left:46%;top:6%;width:44px" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M8 14l6 6M20 6v9M30 10l-5 6"/></svg>
-  <svg class="doodle" style="left:30%;bottom:4%;width:70px" viewBox="0 0 80 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 30c10-20 18-20 22 0s14 6 18-8 12-14 18 4M60 20l6 8 6-10"/></svg>
   <div>
     <h1>One tenth of a second</h1>
     <p>That's all you hear at first. Name the song, or skip to hear a little more. Play today's daily 5, a 5-song run, endless Unlimited, or your own categories.</p>
@@ -142,26 +155,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     </div>
     <div id="msg" role="status"></div>
   </div>
-  <div class="art" aria-hidden="true">
-    <svg viewBox="0 0 400 400">
-      <defs>
-        <radialGradient id="disc" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#2b2626"/><stop offset="1" stop-color="#080707"/></radialGradient>
-        <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ed760"/><stop offset="1" stop-color="#14943f"/></linearGradient>
-      </defs>
-      <ellipse cx="205" cy="372" rx="130" ry="14" fill="#000" opacity=".5"/>
-      <circle cx="205" cy="215" r="140" fill="url(#disc)"/>
-      <g fill="none" stroke="#fff" stroke-opacity=".08"><circle cx="205" cy="215" r="120"/><circle cx="205" cy="215" r="104"/><circle cx="205" cy="215" r="88"/><circle cx="205" cy="215" r="72"/></g>
-      <path d="M120 140a120 120 0 0 1 90-45" stroke="#fff" stroke-opacity=".25" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <circle cx="205" cy="215" r="46" fill="url(#cup)"/>
-      <circle cx="205" cy="215" r="6" fill="#0f0d0d"/>
-      <path d="M80 190a125 125 0 0 1 250 0" fill="none" stroke="#3a3434" stroke-width="16" stroke-linecap="round"/>
-      <path d="M80 190a125 125 0 0 1 250 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round" transform="translate(0 -5)"/>
-      <rect x="52" y="178" width="52" height="88" rx="24" fill="url(#cup)"/><rect x="62" y="190" width="18" height="64" rx="9" fill="#fff" opacity=".25"/>
-      <rect x="306" y="178" width="52" height="88" rx="24" fill="url(#cup)"/><rect x="330" y="190" width="18" height="64" rx="9" fill="#fff" opacity=".2"/>
-      <g fill="#fff"><rect x="362" y="200" width="6" height="18" rx="3" opacity=".9"/><rect x="374" y="190" width="6" height="38" rx="3" opacity=".7"/><rect x="386" y="204" width="6" height="12" rx="3" opacity=".5"/></g>
-      <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"><path d="M40 70v34a9 9 0 1 1-6-8.5M40 70l18-5v30a9 9 0 1 1-6-8.5"/><path d="M330 64c8-10 20-10 22 0s14 10 22 0"/><circle cx="352" cy="320" r="18"/><path d="M336 314c10 4 22 4 32 0M340 330c8-3 16-3 24 0"/></g>
-    </svg>
-  </div>
+  <div class="art" aria-hidden="true"><svg class="wm" viewBox="0 0 214.5 60.0" aria-hidden="true" focusable="false"><path d="M51.2,42.5L52.2,44.3L52.9,45.0L54.6,45.7L55.7,45.8L57.0,45.6L58.2,45.1L59.1,44.3L59.8,43.1L78.7,43.1L78.1,45.5L77.2,47.7L76.1,49.8L74.7,51.8L73.0,53.6L70.2,55.9L68.0,57.2L65.7,58.3L63.2,59.1L59.3,59.9L56.5,60.0L53.3,59.8L48.7,58.9L45.9,57.8L43.3,56.4L40.9,54.7L38.9,52.7L36.3,49.1L34.6,44.9L33.6,40.2L33.4,36.8L33.6,33.4L34.6,28.7L36.3,24.5L38.0,22.0L39.9,19.8L43.3,17.1L47.3,15.2L51.7,14.0L56.5,13.6L61.4,14.0L65.8,15.1L69.8,17.1L73.2,19.7L75.1,21.8L76.7,24.3L78.5,28.4L79.3,31.4L79.6,34.7L79.7,37.3L79.4,39.9L50.8,39.9ZM61.4,30.6L60.8,29.4L59.4,28.2L57.6,27.6L55.4,27.6L53.5,28.2L52.8,28.7L51.7,30.1L51.0,32.1L61.6,32.1ZM112.6,59.4L112.6,35.4L112.4,33.2L111.6,31.3L110.9,30.3L109.9,29.5L108.3,28.7L106.3,28.4L104.2,28.7L102.5,29.5L101.6,30.3L100.9,31.3L100.2,33.2L99.9,35.4L99.9,59.4L82.1,59.4L82.1,14.1L99.9,14.1L99.9,21.0L101.1,19.5L103.1,17.5L105.5,15.8L107.3,14.9L109.3,14.3L112.6,13.8L115.7,13.9L117.5,14.1L120.8,15.1L122.2,15.9L124.8,17.8L127.0,20.4L127.9,21.9L129.3,25.2L129.7,27.0L130.3,31.0L130.4,59.4ZM24.3,59.4L19.9,59.1L16.1,58.3L12.9,56.8L10.3,54.8L8.2,52.2L6.8,49.0L5.9,45.2L5.6,40.9L5.6,29.0L0.0,29.0L0.0,14.1L5.6,14.1L5.6,3.2L23.5,3.2L23.5,14.1L30.8,14.1L30.8,29.0L23.5,29.0L23.5,41.2L23.6,42.3L23.9,43.1L24.9,44.0L26.3,44.2L31.0,44.3L31.0,59.4ZM152.7,59.1L148.9,58.3L145.7,56.8L143.1,54.8L141.0,52.2L139.6,49.0L138.7,45.2L138.4,40.9L138.4,29.0L132.8,29.0L132.8,14.1L138.4,14.1L138.4,3.2L156.2,3.2L156.2,14.1L163.6,14.1L163.6,29.0L156.2,29.0L156.2,41.2L156.3,42.3L156.7,43.1L157.7,44.0L159.1,44.2L163.8,44.3L163.8,59.4L157.0,59.4ZM196.7,35.4L196.5,33.2L195.7,31.3L194.5,29.9L193.0,28.9L191.1,28.5L189.6,28.5L188.3,28.7L186.6,29.5L185.7,30.3L185.0,31.3L184.4,32.5L184.0,34.6L184.0,59.4L166.2,59.4L166.2,0.0L184.0,0.0L184.0,21.0L186.5,18.1L189.6,15.8L191.4,14.9L193.4,14.3L196.7,13.8L199.8,13.9L201.6,14.1L204.8,15.1L207.7,16.8L210.1,19.0L211.1,20.4L212.7,23.5L213.8,27.0L214.2,28.9L214.5,33.2L214.5,59.4L196.7,59.4Z"/></svg><span class="tbar"><i></i></span></div>
 </section>
 
 <style>
@@ -414,7 +408,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216183743'
+const BUILD = '20261216201256'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1224,8 +1218,14 @@ if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, 
 if (window.T) { const sc = document.createElement('script'); sc.src = 'audit.js?' + BUILD; document.head.append(sc) }
 $('playEndless').onclick = startEndless
 
+// the header logo's bar: green and just started on the main page; in a game the round's difficulty colour,
+// filling as the clip grows (full on a correct answer); on the summary, how many songs you got
+const LCOL = { easy: '#1DB954', medium: '#f5c542', hard: '#ff8a3d', expert: '#f3727f', impossible: '#b98cff' }
+function setLogo(p, c) { const l = $('logoLit'); if (!l) return; l.style.width = Math.max(18, Math.min(100, p * 100)) + '%'; l.style.setProperty('--lc', c || LCOL.easy) }
 function view(v) {
   stop()
+  if (v === 'home') setLogo(.18)
+  if (v === 'summary') { const n = run.rounds.length; setLogo(n ? run.rounds.filter(r => r.win).length / n : .18) }
   $('home').classList.toggle('hide', v !== 'home')
   $('game').classList.toggle('hide', v !== 'game')
   $('hPtsBox').classList.toggle('hide', v !== 'game')
@@ -1594,6 +1594,7 @@ function render() {
   ci.append(sm)
   $('skip').textContent = step < ladder.length - 1 ? 'Skip (+' + +(ladder[step + 1] - ladder[step]).toFixed(1) + ' s)' : 'Skip'
   $('skip2').textContent = $('skip').textContent; $('skip2').classList.toggle('off', done)
+  setLogo(done ? (hist.includes('win') ? 1 : hist.length / ladder.length) : (step + 1) / ladder.length, LCOL[curDiff])
 }
 
 // ---------- audio ----------
