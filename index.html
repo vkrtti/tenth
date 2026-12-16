@@ -71,6 +71,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .split em{font-style:normal;display:flex;align-items:center;padding:0 16px;background:var(--acc2);font-size:18px}
 .split:hover em{background:#3be477}
 .split:disabled{opacity:.6;cursor:wait}
+/* daily already played: a quiet done state, not a loading one */
+#playDaily.done{background:rgba(255,255,255,.06);color:var(--ink);box-shadow:none;cursor:default;opacity:1;border:1px solid var(--line)}#playDaily.done em{display:none}
 .diffs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .diffs button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim)}
 .diffs button:hover{color:var(--ink)}
@@ -101,7 +103,11 @@ nav a:hover{background:rgba(255,255,255,.08)}
   <svg class="doodle" style="left:30%;bottom:4%;width:70px" viewBox="0 0 80 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 30c10-20 18-20 22 0s14 6 18-8 12-14 18 4M60 20l6 8 6-10"/></svg>
   <div>
     <h1>One tenth of a second</h1>
-    <p>That's all you hear at first. Name the song, or skip to hear a little more. Three ways to play: a 5-song run, endless Unlimited, or your own categories. Each one lets you pick the difficulty.</p>
+    <p>That's all you hear at first. Name the song, or skip to hear a little more. Play today's daily 5, a 5-song run, endless Unlimited, or your own categories.</p>
+    <p class="unlh">Daily 5: the same five songs for everyone today</p>
+    <p class="dnote" id="dailyNote">Easy → Impossible. New songs every day at midnight, Helsinki time. One go per day.</p>
+    <div class="modes"><button class="split" id="playDaily"><span id="dailyBtn">Play today's 5</span><em aria-hidden="true">›</em></button></div>
+    <div class="unl">
     <p class="unlh" id="runL">5-song run: five songs, then your score</p>
     <div class="diffs" id="runDiffs" role="group" aria-labelledby="runL">
         <button data-d="ramp" aria-pressed="true">Increasing</button>
@@ -113,7 +119,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
         <button data-d="impossible" aria-pressed="false">Impossible</button>
       </div>
     <p class="dnote"><span id="runNote"></span> Every song: 0.1 s → 16 s, 7 tries.</p>
-    <div class="modes"><button class="split" id="playRun"><span>Start a 5-song run</span><em aria-hidden="true">›</em></button></div>
+    <div class="modes"><button class="btn alt" id="playRun">Start a 5-song run</button></div>
+    </div>
     <div class="unl">
       <p class="unlh" id="unlL">Unlimited: endless songs at the difficulty you pick</p>
       <div class="diffs" id="unlDiffs" role="group" aria-labelledby="unlL">
@@ -345,7 +352,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--deep);width:fit-content}
 .seg button{min-height:40px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:500;color:var(--dim)}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink)}
-.go{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.go{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.go .btn.alt{align-self:stretch}
 .go .split{width:100%;justify-content:space-between}
 #pickHint{font-size:13px;color:var(--dim)}
 @media(max-width:820px){.grp{grid-template-columns:1fr}.grp h3{border-right:0;padding:16px 20px 0}.chips{padding:10px 16px 16px}.foot{grid-template-columns:1fr}.foot>div+div{border-left:0;border-top:1px solid var(--line)}.panel h2,.panel>p,.foot>div{padding-left:20px;padding-right:20px}}
@@ -368,7 +376,8 @@ nav a:hover{background:rgba(255,255,255,.08)}
       <p class="hide" id="catNote"></p></div>
     <div class="go">
       <button class="split" id="load"><span>Play 5 rounds</span><em aria-hidden="true">›</em></button>
-      <span id="pickHint">Nothing selected yet</span>
+      <button class="btn alt" id="loadEndless">Play unlimited</button>
+      <span id="pickHint" aria-live="polite">Nothing selected yet</span>
     </div>
   </div>
 </section>
@@ -397,7 +406,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216020645'
+const BUILD = '20261216023326'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1000,7 +1009,7 @@ const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best
 const bestPut = o => { try { localStorage.setItem('tenth-best', JSON.stringify(o)) } catch {} }
 
 async function start(cfg) {
-  const msg = $('msg'), btns = [$('load'), $('playRun'), $('playEndless')]
+  const msg = $('msg'), btns = [$('load'), $('loadEndless'), $('playRun'), $('playEndless')]
   const say = m => { msg.className = ''; msg.textContent = m + ' · first load only, then saved'; $('pickHint').textContent = m }
   btns.forEach(b => b.disabled = true)
   try {
@@ -1015,7 +1024,7 @@ async function start(cfg) {
     if (tiered) { mode = cfg.mode; cfgDiff = cfg.diff; run = { rounds: [], label: cfg.label }; nextPick = null; pool = []; poolKeys = new Set(); pool.push(...(await prepPick(say)).list.filter(addKey)) }
     if (pool.length < 2) throw new Error('No songs loaded' + (diag.err ? ': ' + diag.err : '') + '. Try again in a few seconds.')
     mode = cfg.mode; cfgDiff = cfg.diff; used = new Set(); recentA = []; recentC = []; yearSkips = 0
-    run = { rounds: [], label: cfg.label }
+    run = { rounds: [], label: cfg.label, endless: !!cfg.endless }
     $('poolInfo').textContent = poolNote = tiered ? cfg.label + ' · songs from 37 categories' : pool.length + ' songs · ' + cfg.label
     $('change').textContent = 'End game'
     msg.textContent = ''; updHint()
@@ -1027,6 +1036,7 @@ async function start(cfg) {
   } finally { btns.forEach(b => b.disabled = false) }
 }
 const startCats = () => start({ mode: 'cats', diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · ' + DIFFS[catDiff].name })
+const startCatsEndless = () => start({ mode: 'cats', endless: true, diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · Unlimited · ' + DIFFS[catDiff].name })
 // pick a category for the coming round and load it (cached lists load instantly)
 let nextPick = null, poolKeys = new Set()
 const addKey = t => { const k = canon(t.title) + '|' + ck(t.artist); return poolKeys.has(k) ? false : (poolKeys.add(k), true) }
@@ -1066,11 +1076,68 @@ async function warm() {
   warming = false
 }
 async function prepPick(say) { return (nextPick = await pickFor(levelFor(run.rounds.length), say)) }
+// ---------- daily 5 ----------
+// daily.json lists a year of days picked and checked in advance (5 songs + a spare for each, in case a
+// preview disappears), so everyone gets the same songs. The day changes at midnight Helsinki time.
+const hkiDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+const dayNum = ymd => Math.round(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)) / 864e5)
+const msToHkiMidnight = () => { const now = new Date(), parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(now), g = k => +parts.find(p => p.type === k).value; return ((23 - g('hour')) * 3600 + (59 - g('minute')) * 60 + (60 - g('second'))) * 1000 }
+const dailyGet = () => { try { const d = JSON.parse(localStorage.getItem('tenth-daily')); return d && d.d === hkiDate() ? d : null } catch { return null } }
+const dailyPut = o => { try { localStorage.setItem('tenth-daily', JSON.stringify(o)) } catch {} }
+let dailyData = null, today = null
+async function loadDaily() {
+  if (!dailyData) { const r = await fetch('daily.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('Today\'s songs could not be loaded. Try again in a moment.'); dailyData = await r.json() }
+  const d = hkiDate(), n = dailyData.days.length, i = ((dayNum(d) - dayNum(dailyData.start)) % n + n) % n
+  return { date: d, songs: dailyData.days[i] }
+}
+const fmtLeft = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min' }
+function showDaily() {
+  const p = dailyGet(), b = $('playDaily')
+  b.classList.toggle('done', !!p)
+  if (p) { $('dailyBtn').textContent = 'Played today · ' + p.pts + ' pts'; b.disabled = true; $('dailyNote').textContent = 'Next daily 5 in ' + fmtLeft(msToHkiMidnight()) + ' (midnight, Helsinki time).' }
+  else { $('dailyBtn').textContent = "Play today's 5"; b.disabled = false; $('dailyNote').textContent = 'Easy → Impossible. New songs every day at midnight, Helsinki time. One go per day.' }
+}
+setInterval(showDaily, 30000)
+async function startDaily() {
+  if (dailyGet()) return showDaily()
+  const msg = $('msg'), btns = [$('load'), $('loadEndless'), $('playRun'), $('playEndless'), $('playDaily')]
+  btns.forEach(b => b.disabled = true)
+  try {
+    today = await loadDaily()
+    const label = 'Daily 5 · ' + new Date(today.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    // the songs of the day's categories feed the suggestions, plus the day's songs themselves
+    pool = []; poolKeys = new Set()
+    const toT = e => { const t = mk(e[0], e[1], e[1], e[2], e[3], 0); t.c = e[4]; return t }
+    for (const e of today.songs.flat().filter(Boolean)) pool.push(toT(e))
+    for (const c of [...new Set(today.songs[0].filter(Boolean).map(e => e[4]))]) { try { (await catTracks(c, m => { msg.className = ''; msg.textContent = m })).forEach(t => pool.push(t)) } catch {} }
+    { const seen = new Set(); pool = pool.filter(t => { const k = canon(t.title) + '|' + ck(t.artist); return seen.has(k) ? false : seen.add(k) }) }
+    mode = 'daily'; cfgDiff = 'ramp'; used = new Set(); recentA = []; recentC = []; yearSkips = 0; nextPick = null
+    run = { rounds: [], label, toT }
+    // one go per day: the day counts as played from the first song
+    dailyPut({ d: today.date, pts: 0, res: '' })
+    $('poolInfo').textContent = poolNote = label + ' · the same songs for everyone today'
+    $('change').textContent = 'End game'
+    msg.textContent = ''
+    view('game')
+    newRound()
+  } catch (e) { msg.className = 'err'; msg.textContent = e.message }
+  finally { btns.forEach(b => b.disabled = false); showDaily() }
+}
+$('playDaily').onclick = startDaily
 const startRun = () => start({ mode: 'run', diff: runDiff, cats: BIG, top: 1e9, label: '5-song run · ' + DIFFS[runDiff].name })
 const startEndless = () => start({ mode: 'endless', diff: unlDiff, cats: BIG, top: 1e9, label: 'Unlimited · ' + DIFFS[unlDiff].name })
-const LIMIT = () => mode === 'endless' ? Infinity : ROUNDS
+// Unlimited, and categories played without a round limit
+const endlessNow = () => mode === 'endless' || !!run.endless
+const LIMIT = () => endlessNow() ? Infinity : ROUNDS
 $('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } startCats() }
+// endless songs from the picked categories; Increasing has no end point to climb to, so it needs another level
+$('loadEndless').onclick = () => {
+  if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return }
+  if (catDiff === 'ramp') { $('pickHint').textContent = 'Please choose a playable difficulty for Unlimited: Mixed or one level'; fx($('catDiffs'), 'shake'); return }
+  startCatsEndless()
+}
 $('playRun').onclick = startRun
+showDaily()
 // ?audit exposes the song lists and filters to the browser console, for checking categories
 if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf }
 $('playEndless').onclick = startEndless
@@ -1084,13 +1151,13 @@ function view(v) {
   scrollTo({ top: 0 })
 }
 // the logo goes back to the main page without a reload (a game in progress just stops)
-$('logoHome').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); view('home'); history.replaceState(null, '', location.pathname + location.search) }
+$('logoHome').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); view('home'); showDaily(); history.replaceState(null, '', location.pathname + location.search) }
 $('change').onclick = e => { e.preventDefault(); run.rounds.length ? showSummary() : (view('home'), $('pick').scrollIntoView()) }
 
 function runLine() {
   const pts = run.rounds.reduce((a, r) => a + r.pts, 0)
   const ri = $('runInfo'); ri.textContent = ''
-  const endless = mode === 'endless'
+  const endless = endlessNow()
   const at = endless ? run.rounds.length + (done ? 0 : 1) : Math.min(ROUNDS, run.rounds.length + (done ? 0 : 1))
   ri.append(endless ? 'Song ' + at + ' · ' : 'Song ' + at + ' of ' + ROUNDS + ' · ')
   if (endless && cfgDiff === 'mixed') { const dd = document.createElement('span'); dd.className = 'dtag d-' + curDiff; dd.textContent = DIFFS[curDiff].name; ri.append(dd, ' · ') }
@@ -1123,7 +1190,7 @@ function showSummary() {
   const pts = R.reduce((a, r) => a + r.pts, 0)
   $('sumTitle').textContent = n ? won.length + ' of ' + n + ' correct' : 'No rounds played'
   const pct = n ? won.length / n : 0
-  $('sumSub').textContent = run.label + ' · ' + (pct === 1 ? 'Perfect game.' : pct >= .6 ? 'Strong ears.' : pct > 0 ? 'Some got away.' : 'Tough round.' + (cfgDiff === 'easy' || mode === 'endless' && cfgDiff === 'mixed' ? '' : ' Try an easier difficulty.'))
+  $('sumSub').textContent = run.label + ' · ' + (pct === 1 ? 'Perfect game.' : pct >= .6 ? 'Strong ears.' : pct > 0 ? 'Some got away.' : 'Tough round.' + (cfgDiff === 'easy' || endlessNow() && cfgDiff === 'mixed' ? '' : ' Try an easier difficulty.'))
   $('sumMax').textContent = 'points of ' + n * 100
   $('sumAvg').textContent = won.length ? (won.reduce((a, r) => a + r.tries, 0) / won.length).toFixed(1) : '–'
   $('sumFast').textContent = won.length ? Math.min(...won.map(r => r.len)) + ' s' : '–'
@@ -1133,6 +1200,12 @@ function showSummary() {
     $('sumBest').textContent = (full ? Math.max(pts, prev) : prev) + ' pts'
     $('sumBestL').textContent = 'Best ' + DIFFS[cfgDiff].name + ' run' + (full && pts > prev ? ' (new)' : '')
     $('sumBack').textContent = 'Back to start'; $('sumAgain').textContent = 'New run'
+  } else if (mode === 'daily') {
+    const best = bestGet(), prev = best.daily || 0
+    if (pts > prev) { best.daily = pts; bestPut(best) }
+    $('sumBest').textContent = fmtLeft(msToHkiMidnight())
+    $('sumBestL').textContent = 'Until the next daily 5 · your best ' + Math.max(pts, prev) + ' pts'
+    $('sumBack').textContent = 'Back to start'; $('sumAgain').textContent = 'Start a 5-song run'
   } else if (mode === 'endless') {
     // best = most songs named in a row in one Unlimited game
     let row = 0, top = 0; for (const r of R) { row = r.win ? row + 1 : 0; top = Math.max(top, row) }
@@ -1144,7 +1217,7 @@ function showSummary() {
   } else {
     $('sumBest').textContent = R.length ? Math.max(...R.map(r => r.pts)) + ' pts' : '–'
     $('sumBestL').textContent = 'Best round'
-    $('sumBack').textContent = 'Change categories'; $('sumAgain').textContent = 'Play 5 more'
+    $('sumBack').textContent = 'Change categories'; $('sumAgain').textContent = run.endless ? 'Play unlimited again' : 'Play 5 more'
   }
   $('sumList').innerHTML = ''
   R.forEach((r, i) => {
@@ -1164,17 +1237,24 @@ function showSummary() {
   requestAnimationFrame(stepUp)
 }
 $('sumAgain').onclick = () => {
-  if (mode === 'run') return startRun()
+  if (mode === 'run' || mode === 'daily') return startRun()
   if (mode === 'endless') return startEndless()
-  run = { rounds: [], label: run.label }; view('game'); newRound()
+  run = { rounds: [], label: run.label, endless: run.endless }; view('game'); newRound()
 }
-$('sumBack').onclick = () => { view('home'); if (mode === 'cats') $('pick').scrollIntoView() }
+$('sumBack').onclick = () => { view('home'); showDaily(); if (mode === 'cats') $('pick').scrollIntoView() }
 
 // ---------- round ----------
 async function newRound() {
   stop()
   $('playBtn').classList.remove('win', 'bad')
   // difficulty for this round (Mixed picks one at random), then a song from that level's share of the pool
+  if (mode === 'daily') {
+    const i = run.rounds.length, e = today.songs[0][i]
+    curDiff = LEVELS[i]; ladder = LADDER; playStart = '0'
+    cur = e ? run.toT(e) : run.toT(today.songs[1][i]); cur.spare = today.songs[1][i]
+    curCat = CATS[cur.c] ? CATS[cur.c][0] : ''
+    return playRound()
+  }
   if (mode !== 'cats') return tieredRound()
   curDiff = cfgDiff === 'ramp' ? LEVELS[Math.min(run.rounds.length, 4)] : cfgDiff === 'mixed' ? LEVELS[Math.floor(Math.random() * LEVELS.length)] : cfgDiff
   const D = DIFFS[curDiff]
@@ -1330,12 +1410,14 @@ async function playRound() {
     // playlists only list the main artist; the full record has every contributor
     cur.feat = (t.contributors || []).map(c => c.name).filter(n => n && ck(n) !== ck(cur.artist))
     cur.year = +(t.release_date || '').slice(0, 4) || 0
-    if (t.id && !pre) why = await checkSong(cur, t)
+    if (t.id && !pre && mode !== 'daily') why = await checkSong(cur, t)
   } catch {}
   if (me !== cur) return
   if (why && ++yearSkips < 12) { $('poolInfo').textContent = 'Finding the next song…'; used.add('s' + cur.id); return newRound() }
   if (yearSkips) $('poolInfo').textContent = poolNote
   yearSkips = 0
+  // daily: a song whose preview is gone is replaced by that day's spare, the same for everyone
+  if (!cur.p && mode === 'daily' && cur.spare && !cur.isSpare) { const sp = run.toT(cur.spare); sp.isSpare = true; cur = sp; return playRound() }
   if (!cur.p) {
     if (++fails >= 3) { fails = 0; $('poolInfo').textContent = 'Deezer is not answering. Check your connection, then press Next song.'; $('inputArea').classList.add('hide'); $('result').classList.remove('hide'); $('rTitle').textContent = 'Could not load a song'; $('rArtist').textContent = ''; $('rSrc').textContent = ''; $('verdict').textContent = ''; return }
     $('poolInfo').textContent = 'That song has no preview. Next song…'; return setTimeout(newRound, 600)
@@ -1354,7 +1436,7 @@ async function playRound() {
   $('inputArea').classList.remove('hide'); $('result').classList.add('hide')
   render()
   $('guess').focus({ preventScroll: true })
-  if (mode !== 'cats' && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(async pk => { pk.v = await verified(pk); if (pk.v && pk.v.tr.preview) onsetOf({ id: pk.v.t.id, p: pk.v.tr.preview }); if (!nextPick) nextPick = pk }).catch(() => {}) }
+  if ((mode === 'run' || mode === 'endless') && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(async pk => { pk.v = await verified(pk); if (pk.v && pk.v.tr.preview) onsetOf({ id: pk.v.t.id, p: pk.v.tr.preview }); if (!nextPick) nextPick = pk }).catch(() => {}) }
 }
 function render() {
   const len = ladder[Math.min(step, ladder.length - 1)]
@@ -1473,6 +1555,7 @@ function finish(win, why) {
   done = true; stop()
   const tries = hist.length
   run.rounds.push({ t: cur, d: curDiff, c: curCat, win, tries, len: ladder[tries - 1], gave: why === 'Gave up', pts: win ? Math.round(100 * (ladder.length - tries + 1) / ladder.length) : 0 })
+  if (mode === 'daily' && today) dailyPut({ d: today.date, pts: run.rounds.reduce((a, r) => a + r.pts, 0), res: run.rounds.map(r => r.win ? r.tries : 'x').join('') })
   runLine()
   $('next').textContent = run.rounds.length >= LIMIT() ? 'See summary' : 'Next song'
   stats.played++
