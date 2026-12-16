@@ -397,7 +397,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216002437'
+const BUILD = '20261216002548'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1072,7 +1072,7 @@ const LIMIT = () => mode === 'endless' ? Infinity : ROUNDS
 $('load').onclick = () => { if (!pick.size) { $('pickHint').textContent = 'Pick at least one category first'; return } startCats() }
 $('playRun').onclick = startRun
 // ?audit exposes the song lists and filters to the browser console, for checking categories
-if (/[?&]audit\b/.test(location.search)) window.T = { onsetOf, checkSong, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf }
+if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf }
 $('playEndless').onclick = startEndless
 
 function view(v) {
