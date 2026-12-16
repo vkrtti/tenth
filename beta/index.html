@@ -960,7 +960,8 @@ async function verified(pk) {
   const band = pk.band || bandOf(pk.list, pk.d, pk.c)
   for (let k = 0; k < 4; k++) {
     const cands = []
-    for (let j = 0; j < 3; j++) { const t = peekSong(band, cands); if (t) cands.push(t) }
+    // Expert and Impossible turn down more candidates (signature hits), so they test 4 at a time
+    for (let j = 0, n = pk.d === 'expert' || pk.d === 'impossible' ? 4 : 3; j < n; j++) { const t = peekSong(band, cands); if (t) cands.push(t) }
     if (!cands.length) return null
     const res = await Promise.all(cands.map(async t => {
       try { const tr = await dz('track/' + t.id); const w = tr && tr.id ? await checkSong(t, tr, pk.d) : 'gone'; if (w) { useSong(t); return null } return { t, tr } } catch { return null }
