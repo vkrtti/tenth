@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261217014500'
+const BUILD = '20261217020000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -696,7 +696,7 @@ const CATS = [
  ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','pop hits 2019','biggest hits 2010s'], 0, 0, { min: 2010, must: /hit|201|202|pop|top/i }],
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','rock hits'], 0, 0, { must: /rock/i }],
  ['Modern rock & metal', ['modern rock','modern metal','rock hits 2020s','new rock','metalcore hits','alternative rock 2020s','rock 2025','modern rock hits'], 0, 0, { min: 2010, artists: ROCK_NOW, must: /rock|metal|core|alt|emo|punk/i }],
- ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i, artists: METAL_ALL, top: 10, only: true, v: 2 }],
+ ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i, artists: METAL_ALL, top: 10, only: true, v: 3 }],
  ['All-time rap', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rap hits','90s hip hop','2000s hip hop','rap anthems','best hip hop of all time'], 0, 0, { must: /rap|hip.?hop/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 6-7 today
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
@@ -1016,7 +1016,10 @@ const HIT_RANK = { easy: 800000, medium: 750000, hard: 700000, expert: 650000, i
 // Finnish artists who sing in English stay in Unlimited (Nightwish, HIM, Darude); any Finnish-language song is out
 const FI_EN = new Set(['nightwish','him','children of bodom','sonata arctica','stratovarius','apocalyptica','amorphis','lordi','the rasmus','insomnium','wintersun','beast in black','battle beast','swallow the sun','reckless love','hanoi rocks','negative','poets of the fall','sunrise avenue','michael monroe','brother firetribe','lost society','the 69 eyes','blind channel','bomfunk mcs','darude','waldos people','alma','isac elliot','saara aalto','lxandra','ville valo','von hertzen brothers','smack','norther','kalmah','omnium gatherum','ensiferum','turisas','tarot'])
 const finnish = t => { const a = norm(t.artist); return fiText(t.title, true) || fiStrong(t.title) || fiText(t.artist) || (FI_ARTISTS.has(a) && !FI_EN.has(a)) }
+// German-language bands that metal fans everywhere know: they pass the English-only rule
+const LANG_OK = new Set(['rammstein'])
 const englishOk = (t, cat, d) => {
+  if (LANG_OK.has(norm(t.artist))) return true
   if (finnish(t)) return false
   const k = ck(t.title), rank = (t.sc || 0) % 1e6
   if (FAMOUS.some(f => k.includes(f))) return rank >= FAMOUS_RANK
@@ -1484,7 +1487,7 @@ async function checkSong(t, tr, d = curDiff) {
     }
     if (fiShare < .3) return 'lang'
   }
-  if (CATS[t.c] && CATS[t.c][3] !== 'fi' && tr.artist && tr.artist.id && !enClear(t.title) && !FAMOUS.some(f => ck(t.title).includes(f))) {
+  if (CATS[t.c] && CATS[t.c][3] !== 'fi' && !LANG_OK.has(norm(t.artist)) && tr.artist && tr.artist.id && !enClear(t.title) && !FAMOUS.some(f => ck(t.title).includes(f))) {
     let bad = artistLang.get(tr.artist.id)
     if (bad === undefined) {
       const r = await dz('artist/' + tr.artist.id + '/top?limit=12'), l = ((r && r.data) || []).map(x => ({ title: x.title_short || x.title, artist: (x.artist && x.artist.name) || t.artist }))
