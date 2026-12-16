@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261217013000'
+const BUILD = '20261217014500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1803,7 +1803,9 @@ $('guess').oninput = () => {
   const words = x => vs(x).concat(norm(x).split(' '), norm(x, 'n').split(' '), rawWords(x))
   const short = c.length < 4
   const qWords = q.split(' ')
-  const hit = x => exact ? (vs(x).includes(c) || qWords.every(w => wordsOf(x).includes(w))) : short ? words(x).some(w => w.startsWith(c)) : has(x, c)
+  const hit1 = x => exact ? (vs(x).includes(c) || qWords.every(w => wordsOf(x).includes(w))) : short ? words(x).some(w => w.startsWith(c)) : has(x, c)
+  // words in brackets count too: "my life be like" finds "Ooh Ahh (My Life Be Like)"
+  const hit = x => hit1(x) || (/[()[\]]/.test(x || '') && hit1(x.replace(/[()[\]]/g, ' ')))
   sugList = pool.filter(t => hit(t.title) || hit(t.artist) || featOf(t).some(hit) || featIs(t) || (!short && !exact && has(t.title + ' ' + t.artist, c)))
     .map(t => [rank(t), t.title.length, t]).sort((x, y) => x[0] - y[0] || (x[0] === 3 && x[2].artist.localeCompare(y[2].artist)) || (x[0] < 2 || x[0] === 3 ? x[2].title.localeCompare(y[2].title) : x[1] - y[1]))
   // the whole list when an artist is typed in full (the box scrolls), otherwise the best 8
