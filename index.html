@@ -397,7 +397,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216002548'
+const BUILD = '20261216004050'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1277,13 +1277,29 @@ async function checkSong(t, tr, d = curDiff) {
 // where the audio really starts: the preview is decoded in memory (never stored) and scanned in 10 ms steps
 // for the first one clearly above the noise floor. Gives up after 3 s and plays from 0.
 const onsets = new Map()
+// clips play through Web Audio from the decoded preview: sample-accurate start and stop, so a 0.1 s clip is
+// really 0.1 s of sound. The <audio> element waited for its 'playing' event, which phones fire before the
+// sound reaches the speaker, so short clips ended in silence. Buffers live in memory for the current and
+// next song only; nothing is saved.
+const AC = window.AudioContext || window.webkitAudioContext
+let actx = null, gainN = null, srcN = null, srcT0 = 0
+const bufs = new Map()
+const ctx = () => {
+  if (!actx && AC) { try { actx = new AC(); gainN = actx.createGain(); gainN.gain.value = vol; gainN.connect(actx.destination) } catch { actx = null } }
+  return actx
+}
+// iPhone: play even with the ring/silent switch on, like other music apps
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
+const keepBuf = (id, b) => { bufs.set(id, b); while (bufs.size > 3) bufs.delete(bufs.keys().next().value) }
 async function onsetOf(t) {
   if (onsets.has(t.id)) return onsets.get(t.id)
   let at = 0
   try {
     const job = (async () => {
       const r = await fetch(t.p, { mode: 'cors', credentials: 'omit' }); if (!r.ok) return 0
-      const buf = await new OfflineAudioContext(1, 22050, 22050).decodeAudioData(await r.arrayBuffer())
+      const data = await r.arrayBuffer(), c = ctx()
+      const buf = c ? await new Promise((ok, no) => { const p = c.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no) }) : await new OfflineAudioContext(1, 22050, 22050).decodeAudioData(data)
+      if (c) keepBuf(t.id, buf)
       const d = buf.getChannelData(0), win = Math.round(buf.sampleRate / 100), rms = []
       for (let i = 0; i + win <= d.length; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += d[j] * d[j]; rms.push(Math.sqrt(e / win)) }
       const peak = rms.reduce((a, b) => Math.max(a, b), 0), th = Math.max(.02, peak * .12)
@@ -1328,8 +1344,8 @@ async function playRound() {
   offset = await onsetOf(cur)
   if (me !== cur) return
   $('playBtn').disabled = false
-  au.src = cur.p
-  au.load()
+  if (bufs.has(cur.id)) au.removeAttribute('src')
+  else { au.src = cur.p; au.load() }
   $('guesses').innerHTML = ladder.map((_, i) => '<li class="slot"><span class="n">' + (i + 1) + '</span><span class="t"></span></li>').join('')
   $('guess').value = ''; chosen = null; updGuessBtn()
   $('guess').placeholder = cur.src ? 'Song, artist or ' + (SRC_KIND[cur.c] || 'source').toLowerCase().replace(' or ', ' / ') + ' · end with a space for an exact word' : 'Song or artist · end with a space for an exact word'
@@ -1364,13 +1380,27 @@ function setHead(t) {
   $('trFill').style.width = (x * 100) + '%'
   $('trNow').textContent = t.toFixed(2) + ' s'
 }
+const playing = () => !!srcN || !au.paused
 function tick() {
-  setHead(Math.min(clipLen, Math.max(0, au.currentTime - offset)))
+  setHead(Math.min(clipLen, Math.max(0, srcN ? actx.currentTime - srcT0 : au.currentTime - offset)))
   raf = requestAnimationFrame(tick)
 }
-function stop() { clearTimeout(stopT); cancelAnimationFrame(raf); try { au.pause() } catch {} icon(false); if (ladder.length) setHead(0) }
+function stop() { clearTimeout(stopT); cancelAnimationFrame(raf); if (srcN) { const s = srcN; srcN = null; s.onended = null; try { s.stop() } catch {} } try { au.pause() } catch {} icon(false); if (ladder.length) setHead(0) }
 function playClip(sec, fade) {
   stop()
+  const b = cur && bufs.get(cur.id), c = b && ctx()
+  if (c) {
+    if (c.state === 'suspended') c.resume()
+    const s = c.createBufferSource(), now = c.currentTime, at = now + .03
+    s.buffer = b; s.connect(gainN)
+    gainN.gain.cancelScheduledValues(now); gainN.gain.setValueAtTime(fade ? 0 : vol, at)
+    if (fade) gainN.gain.linearRampToValueAtTime(vol, at + .4)
+    s.start(at, offset, Math.max(.05, Math.min(sec, b.duration - offset)))
+    srcN = s; srcT0 = at; clipLen = sec
+    s.onended = () => { if (srcN === s) { srcN = null; stop() } }
+    icon(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick)
+    return
+  }
   const go = () => {
     au.currentTime = offset
     au.volume = fade ? 0 : vol
@@ -1385,8 +1415,8 @@ function playClip(sec, fade) {
   if (au.readyState >= 3) go()
   else au.addEventListener('canplay', function h() { au.removeEventListener('canplay', h); go() })
 }
-$('playBtn').onclick = () => { if (!au.paused) return stop(); playClip(done ? 30 : ladder[Math.min(step, ladder.length - 1)]) }
-$('full').onclick = () => { if (!au.paused) return stop(); playClip(30 - offset) }
+$('playBtn').onclick = () => { ctx(); if (playing()) return stop(); playClip(done ? 30 : ladder[Math.min(step, ladder.length - 1)]) }
+$('full').onclick = () => { ctx(); if (playing()) return stop(); playClip(30 - offset) }
 // preview links expire: fetch a fresh one once, else move on
 au.onerror = async () => {
   if (!cur || !au.getAttribute('src')) return
@@ -1463,7 +1493,7 @@ function finish(win, why) {
   $('next').focus({ preventScroll: true })
 }
 $('vol').value = Math.round(vol * 100)
-$('vol').oninput = e => { vol = e.target.value / 100; au.volume = vol; try { localStorage.setItem('tenth-vol', vol) } catch {} }
+$('vol').oninput = e => { vol = e.target.value / 100; au.volume = vol; if (gainN) gainN.gain.value = vol; try { localStorage.setItem('tenth-vol', vol) } catch {} }
 $('next').onclick = () => run.rounds.length >= LIMIT() ? showSummary() : newRound()
 $('wipe').onclick = () => {
   try { Object.keys(localStorage).filter(k => /^(tenth-|sg-)/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear() } catch {}
