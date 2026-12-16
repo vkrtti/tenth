@@ -94,6 +94,11 @@ nav a:hover{background:rgba(255,255,255,.08)}
 .art svg{width:100%;height:100%;overflow:visible}
 .doodle{position:absolute;pointer-events:none;opacity:.5}
 #msg{min-height:24px;margin-top:16px;font-size:14px;color:var(--dim)}
+/* a button that is loading: spinner + progress text, so a slow first load never looks broken */
+.busy{position:relative;cursor:progress!important;opacity:1!important}
+.busy .spin{display:inline-block;width:16px;height:16px;margin-right:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;vertical-align:-3px;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy .spin{animation:none;border-right-color:currentColor;opacity:.6}}
 #msg.err{color:var(--bad)}
 @media(max-width:820px){.hero{grid-template-columns:1fr;min-height:0}.art{max-width:300px;order:-1}}
 </style>
@@ -249,7 +254,9 @@ nav a:hover{background:rgba(255,255,255,.08)}
 #rArtist{color:var(--dim)}
 #rSrc{display:block;color:var(--dim);font-size:14px;margin-top:2px}#rSrc:empty{display:none}
 .reveal a{font-size:14px;color:var(--ink)}
-@media(max-width:820px){.game{grid-template-columns:1fr}.game>div+div{border-left:0;border-top:1px solid var(--line)}.game>div{padding:22px}#playBtn{width:140px;height:140px}#playBtn i{width:80px;height:80px}}
+/* phones: a second Skip button next to the player, so you don't scroll down to the answer box between clips */
+.skip2{display:none}
+@media(max-width:820px){.skip2{display:block;margin:2px auto 0;min-width:180px}.skip2.off{display:none}.game{grid-template-columns:1fr}.game>div+div{border-left:0;border-top:1px solid var(--line)}.game>div{padding:22px}#playBtn{width:140px;height:140px}#playBtn i{width:80px;height:80px}}
 </style>
 <section class="game hide" id="game">
   <ol class="steps" id="steps" aria-label="Round progress"></ol>
@@ -258,6 +265,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
     <button id="playBtn" aria-label="Play clip"><i><svg class="pi" id="playIcon" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></i></button>
     <div class="len tnum" id="clipInfo">0.1 s<small>Attempt 1 of 7</small></div>
     <div class="track" aria-hidden="true"><div class="rail" id="rail"><div class="open" id="trOpen"></div><div class="fill" id="trFill"></div><div id="ticks"></div><div class="head" id="trHead"></div></div><div class="times tnum"><span><b id="trNow">0.00 s</b> / <span id="trLen">0.1 s</span></span><span id="trMax">16 s</span></div></div>
+    <button class="btn skip2" id="skip2" type="button">Skip</button>
     <label class="vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="hide">Volume</span><input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></label>
     <div class="pool"><span id="poolInfo"></span> · <a href="#" id="change">End game</a></div>
   </div>
@@ -406,7 +414,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261216122316'
+const BUILD = '20261216131850'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1008,10 +1016,20 @@ const RNOTE = { ramp: 'Gets harder every song: Easy → Impossible.', mixed: 'A 
 const bestGet = () => { try { return JSON.parse(localStorage.getItem('tenth-best')) || {} } catch { return {} } }
 const bestPut = o => { try { localStorage.setItem('tenth-best', JSON.stringify(o)) } catch {} }
 
-async function start(cfg) {
-  const msg = $('msg'), btns = [$('load'), $('loadEndless'), $('playRun'), $('playEndless')]
-  const say = m => { msg.className = ''; msg.textContent = m + ' · first load only, then saved'; $('pickHint').textContent = m }
-  btns.forEach(b => b.disabled = true)
+// loading state on the button that was pressed: a spinner and what is happening right now
+const lblOf = b => b && (b.querySelector('span') || b)
+function busy(b, text) {
+  if (!b) return
+  const l = lblOf(b)
+  if (text == null) { if (b.dataset.lbl != null) { l.textContent = b.dataset.lbl; delete b.dataset.lbl } b.classList.remove('busy'); b.removeAttribute('aria-busy'); return }
+  if (b.dataset.lbl == null) b.dataset.lbl = l.textContent
+  b.classList.add('busy'); b.setAttribute('aria-busy', 'true')
+  l.textContent = ''; const sp = document.createElement('i'); sp.className = 'spin'; sp.setAttribute('aria-hidden', 'true'); l.append(sp, text)
+}
+async function start(cfg, btn) {
+  const msg = $('msg'), btns = [$('load'), $('loadEndless'), $('playRun'), $('playEndless'), $('playDaily')]
+  const say = m => { msg.className = ''; msg.textContent = m + ' · first load only, then saved'; $('pickHint').textContent = m; busy(btn, shortSay(m)) }
+  btns.forEach(b => b.disabled = true); busy(btn, 'Loading songs…')
   try {
     diag = {}
     let all = []
@@ -1033,10 +1051,12 @@ async function start(cfg) {
     if (tiered) setTimeout(warm, 300)
   } catch (e) {
     msg.className = 'err'; msg.textContent = e.message; $('pickHint').textContent = e.message
-  } finally { btns.forEach(b => b.disabled = false) }
+  } finally { btns.forEach(b => b.disabled = false); busy(btn, null) }
 }
-const startCats = () => start({ mode: 'cats', diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · ' + DIFFS[catDiff].name })
-const startCatsEndless = () => start({ mode: 'cats', endless: true, diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · Unlimited · ' + DIFFS[catDiff].name })
+// "Searching playlists for 60s hits… (2 of 3)" → a short button text
+const shortSay = m => /\((\d+ of \d+)\)/.test(m) ? 'Loading songs · ' + RegExp.$1 : /playlist|search|songs|load/i.test(m) ? 'Loading songs…' : m.slice(0, 40)
+const startCats = () => start({ mode: 'cats', diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · ' + DIFFS[catDiff].name }, $('load'))
+const startCatsEndless = () => start({ mode: 'cats', endless: true, diff: catDiff, cats: [...pick], label: [...pick].map(i => CATS[i][0]).join(', ') + ' · Unlimited · ' + DIFFS[catDiff].name }, $('loadEndless'))
 // pick a category for the coming round and load it (cached lists load instantly)
 let nextPick = null, poolKeys = new Set()
 const addKey = t => { const k = canon(t.title) + '|' + ck(t.artist); return poolKeys.has(k) ? false : (poolKeys.add(k), true) }
@@ -1084,6 +1104,17 @@ const dayNum = ymd => Math.round(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1
 const msToHkiMidnight = () => { const now = new Date(), parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(now), g = k => +parts.find(p => p.type === k).value; return ((23 - g('hour')) * 3600 + (59 - g('minute')) * 60 + (60 - g('second'))) * 1000 }
 const dailyGet = () => { try { const d = JSON.parse(localStorage.getItem('tenth-daily')); return d && d.d === hkiDate() ? d : null } catch { return null } }
 const dailyPut = o => { try { localStorage.setItem('tenth-daily', JSON.stringify(o)) } catch {} }
+// a saved daily is finished after 5 songs; until then it can be continued (saved after every try).
+// Older saves had only the results string ('2x5'), so its length is the number of songs played.
+const dailyCount = p => p.rounds ? p.rounds.length : (p.res || '').length
+const dailyDone = p => !!p && dailyCount(p) >= ROUNDS
+// checkpoint: every finished song plus the tries already used on the current one
+function dailySave() {
+  if (mode !== 'daily' || !today) return
+  dailyPut({ d: today.date, pts: run.rounds.reduce((a, r) => a + r.pts, 0), res: run.rounds.map(r => r.win ? r.tries : 'x').join(''),
+    rounds: run.rounds.map(r => ({ t: [r.t.id, r.t.title, r.t.artist, r.t.m, r.t.c], d: r.d, c: r.c, win: r.win, tries: r.tries, len: r.len, gave: r.gave, pts: r.pts })),
+    att: done ? [] : (run.att || []) })
+}
 let dailyData = null, today = null
 async function loadDaily() {
   if (!dailyData) { const r = await fetch('daily.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('Today\'s songs could not be loaded. Try again in a moment.'); dailyData = await r.json() }
@@ -1093,15 +1124,17 @@ async function loadDaily() {
 const fmtLeft = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min' }
 function showDaily() {
   const p = dailyGet(), b = $('playDaily')
-  b.classList.toggle('done', !!p)
-  if (p) { $('dailyBtn').textContent = 'Played today · ' + p.pts + ' pts'; b.disabled = true; $('dailyNote').textContent = 'Next daily 5 in ' + fmtLeft(msToHkiMidnight()) + ' (midnight, Helsinki time).' }
+  b.classList.toggle('done', dailyDone(p))
+  if (p && !dailyDone(p)) { $('dailyBtn').textContent = "Continue today's 5 · song " + (dailyCount(p) + 1) + ' of 5'; b.disabled = false; $('dailyNote').textContent = 'Your game is saved after every try. Pick up where you left off.' }
+  else if (p) { $('dailyBtn').textContent = 'Played today · ' + p.pts + ' pts'; b.disabled = true; $('dailyNote').textContent = 'Next daily 5 in ' + fmtLeft(msToHkiMidnight()) + ' (midnight, Helsinki time).' }
   else { $('dailyBtn').textContent = "Play today's 5"; b.disabled = false; $('dailyNote').textContent = 'Easy → Impossible. New songs every day at midnight, Helsinki time. One go per day.' }
 }
 setInterval(showDaily, 30000)
 async function startDaily() {
-  if (dailyGet()) return showDaily()
+  const saved = dailyGet()
+  if (dailyDone(saved)) return showDaily()
   const msg = $('msg'), btns = [$('load'), $('loadEndless'), $('playRun'), $('playEndless'), $('playDaily')]
-  btns.forEach(b => b.disabled = true)
+  btns.forEach(b => b.disabled = true); busy($('playDaily'), "Loading today's songs…")
   try {
     today = await loadDaily()
     const label = 'Daily 5 · ' + new Date(today.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -1109,23 +1142,34 @@ async function startDaily() {
     pool = []; poolKeys = new Set()
     const toT = e => { const t = mk(e[0], e[1], e[1], e[2], e[3], 0); t.c = e[4]; return t }
     for (const e of today.songs.flat().filter(Boolean)) pool.push(toT(e))
-    for (const c of [...new Set(today.songs[0].filter(Boolean).map(e => e[4]))]) { try { (await catTracks(c, m => { msg.className = ''; msg.textContent = m })).forEach(t => pool.push(t)) } catch {} }
-    { const seen = new Set(); pool = pool.filter(t => { const k = canon(t.title) + '|' + ck(t.artist); return seen.has(k) ? false : seen.add(k) }) }
+    // the day's songs are all a round needs; their categories (for the suggestion list) load behind the game,
+    // and ones already saved in this browser are added at once
+    const dayCats = [...new Set(today.songs[0].filter(Boolean).map(e => e[4]))], seenK = new Set()
+    const addAll = l => { for (const t of l) { const k = canon(t.title) + '|' + ck(t.artist); if (!seenK.has(k)) { seenK.add(k); pool.push(t) } } }
+    addAll(pool.splice(0))
+    for (const c of dayCats) { const l = catCache.get(c) || cGet(c); if (l) addAll(l) }
+    ;(async () => { for (const c of dayCats) { if (catCache.has(c)) continue; try { addAll(await catTracks(c, () => {})) } catch {} } })()
     mode = 'daily'; cfgDiff = 'ramp'; used = new Set(); recentA = []; recentC = []; yearSkips = 0; nextPick = null
-    run = { rounds: [], label, toT }
+    run = { rounds: [], label, toT, att: [] }
+    // continuing: songs already played come back as they ended, and the current song keeps the tries used
+    if (saved) {
+      if (saved.rounds) run.rounds = saved.rounds.map(r => Object.assign({}, r, { t: toT(r.t) }))
+      else run.rounds = [...saved.res].map((ch, i) => { const e = today.songs[0][i] || today.songs[1][i], tries = +ch || 7; return { t: toT(e), d: LEVELS[i], c: CATS[e[4]] ? CATS[e[4]][0] : '', win: ch !== 'x', tries, len: LADDER[tries - 1], gave: false, pts: ch !== 'x' ? Math.round(100 * (LADDER.length - tries + 1) / LADDER.length) : 0 } })
+      run.resume = { i: run.rounds.length, att: saved.att || [] }
+    }
     // one go per day: the day counts as played from the first song
-    dailyPut({ d: today.date, pts: 0, res: '' })
+    dailySave()
     $('poolInfo').textContent = poolNote = label + ' · the same songs for everyone today'
     $('change').textContent = 'End game'
     msg.textContent = ''
     view('game')
     newRound()
   } catch (e) { msg.className = 'err'; msg.textContent = e.message }
-  finally { btns.forEach(b => b.disabled = false); showDaily() }
+  finally { btns.forEach(b => b.disabled = false); busy($('playDaily'), null); showDaily() }
 }
 $('playDaily').onclick = startDaily
-const startRun = () => start({ mode: 'run', diff: runDiff, cats: BIG, top: 1e9, label: '5-song run · ' + DIFFS[runDiff].name })
-const startEndless = () => start({ mode: 'endless', diff: unlDiff, cats: BIG, top: 1e9, label: 'Unlimited · ' + DIFFS[unlDiff].name })
+const startRun = () => start({ mode: 'run', diff: runDiff, cats: BIG, top: 1e9, label: '5-song run · ' + DIFFS[runDiff].name }, $('playRun'))
+const startEndless = () => start({ mode: 'endless', diff: unlDiff, cats: BIG, top: 1e9, label: 'Unlimited · ' + DIFFS[unlDiff].name }, $('playEndless'))
 // Unlimited, and categories played without a round limit
 const endlessNow = () => mode === 'endless' || !!run.endless
 const LIMIT = () => endlessNow() ? Infinity : ROUNDS
@@ -1138,6 +1182,19 @@ $('loadEndless').onclick = () => {
 }
 $('playRun').onclick = startRun
 showDaily()
+// warm up while the player reads the page: today's Daily songs (and the first clip's start point), then the
+// main categories one at a time, so the first game starts without the long first load. Stops when a game starts;
+// skipped when the browser asks to save data.
+setTimeout(async () => {
+  if (navigator.connection && navigator.connection.saveData) return
+  const onHome = () => $('game').classList.contains('hide')
+  try {
+    const d = await loadDaily(), p = dailyGet()
+    if (!dailyDone(p) && onHome()) { const k = p ? dailyCount(p) : 0, e = d.songs[0][k] || d.songs[1][k]; const tr = await dz('track/' + e[0]); if (tr && tr.preview) await onsetOf({ id: e[0], p: tr.preview }) }
+    for (const c of [...new Set(d.songs[0].filter(Boolean).map(e => e[4]))]) { if (!onHome()) return; await catTracks(c, () => {}); await new Promise(r => setTimeout(r, 300)) }
+  } catch {}
+  for (const c of [0, 6, 1, 5, 2]) { if (!onHome()) return; try { await catTracks(c, () => {}) } catch {} await new Promise(r => setTimeout(r, 300)) }
+}, 1500)
 // ?audit exposes the song lists and filters to the browser console, for checking categories
 if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf, LEVELS }
 if (window.T) { const sc = document.createElement('script'); sc.src = 'audit.js?' + BUILD; document.head.append(sc) }
@@ -1250,6 +1307,8 @@ async function newRound() {
   $('playBtn').classList.remove('win', 'bad')
   // difficulty for this round (Mixed picks one at random), then a song from that level's share of the pool
   if (mode === 'daily') {
+    if (run.rounds.length >= ROUNDS) return showSummary()
+    if (!(run.resume && run.resume.i === run.rounds.length)) run.att = []
     const i = run.rounds.length, e = today.songs[0][i]
     curDiff = LEVELS[i]; ladder = LADDER; playStart = '0'
     cur = e ? run.toT(e) : run.toT(today.songs[1][i]); cur.spare = today.songs[1][i]
@@ -1434,8 +1493,15 @@ async function playRound() {
   $('guesses').innerHTML = ladder.map((_, i) => '<li class="slot"><span class="n">' + (i + 1) + '</span><span class="t"></span></li>').join('')
   $('guess').value = ''; chosen = null; updGuessBtn()
   $('guess').placeholder = cur.src ? 'Song, artist or ' + (SRC_KIND[cur.c] || 'source').toLowerCase().replace(' or ', ' / ') + ' · end with a space for an exact word' : 'Song or artist · end with a space for an exact word'
-  $('inputArea').classList.remove('hide'); $('result').classList.add('hide')
+  $('inputArea').classList.remove('hide'); $('result').classList.add('hide'); $('skip2').classList.remove('off')
   render()
+  // continuing a daily: put back the tries already used on this song
+  if (mode === 'daily' && run.resume && run.resume.i === run.rounds.length) {
+    run.att = run.resume.att.slice(); run.resume = null
+    for (const [k, t, tg] of run.att) { hist.push(k); addGuess(hist.length - 1, t, k, tg); if (hist.length < ladder.length) step++ }
+    render()
+    if (hist.length >= ladder.length) return finish(false)
+  }
   $('guess').focus({ preventScroll: true })
   if ((mode === 'run' || mode === 'endless') && run.rounds.length + 1 < LIMIT()) { const n = run.rounds.length + 1, d = levelFor(n); pickFor(d).then(async pk => { pk.v = await verified(pk); if (pk.v && pk.v.tr.preview) onsetOf({ id: pk.v.t.id, p: pk.v.tr.preview }); if (!nextPick) nextPick = pk }).catch(() => {}) }
 }
@@ -1451,6 +1517,7 @@ function render() {
   sm.textContent = done ? 'Round over' : 'Attempt ' + (step + 1) + ' of ' + ladder.length
   ci.append(sm)
   $('skip').textContent = step < ladder.length - 1 ? 'Skip (+' + +(ladder[step + 1] - ladder[step]).toFixed(1) + ' s)' : 'Skip'
+  $('skip2').textContent = $('skip').textContent; $('skip2').classList.toggle('off', done)
 }
 
 // ---------- audio ----------
@@ -1527,6 +1594,7 @@ function addGuess(i, text, cls, tag) {
 }
 function advance(kind, text, tag) {
   hist.push(kind)
+  if (mode === 'daily') { (run.att = run.att || []).push([kind, text, tag || '']); dailySave() }
   addGuess(hist.length - 1, text, kind, tag)
   if (kind === 'miss' || kind === 'part') fx($('guess'), 'shake')
   if (kind === 'miss') fx($('playBtn'), 'bad')
@@ -1550,13 +1618,13 @@ function submitGuess(p) {
   advance(sameArtist ? 'part' : 'miss', p ? p.title + ' – ' + p.artist : val, mainHit ? 'Right artist' : featHit ? 'Right feat. artist' : '')
 }
 $('submit').onclick = () => { if (sugIdx >= 0) choose(sugList[sugIdx]); submitGuess(chosen) }
-$('skip').onclick = () => { if (!done) advance('skip', 'Skipped') }
+$('skip').onclick = $('skip2').onclick = () => { if (!done) advance('skip', 'Skipped') }
 $('giveup').onclick = () => { if (done) return; hist.push('miss'); addGuess(hist.length - 1, 'Gave up', 'miss'); finish(false, 'Gave up') }
 function finish(win, why) {
-  done = true; stop()
+  done = true; stop(); $('skip2').classList.add('off')
   const tries = hist.length
   run.rounds.push({ t: cur, d: curDiff, c: curCat, win, tries, len: ladder[tries - 1], gave: why === 'Gave up', pts: win ? Math.round(100 * (ladder.length - tries + 1) / ladder.length) : 0 })
-  if (mode === 'daily' && today) dailyPut({ d: today.date, pts: run.rounds.reduce((a, r) => a + r.pts, 0), res: run.rounds.map(r => r.win ? r.tries : 'x').join('') })
+  if (mode === 'daily' && today) { run.att = []; dailySave() }
   runLine()
   $('next').textContent = run.rounds.length >= LIMIT() ? 'See summary' : 'Next song'
   stats.played++
