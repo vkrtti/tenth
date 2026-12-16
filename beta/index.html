@@ -1400,7 +1400,7 @@ const REISSUE = /remaster|anniversary|reissue|legacy edition|expanded edition|re
 // so an older mega-hit can sink below the line (Turn Down for What: 736k). Three more signals, as with
 // music-quiz games that judge how well known a song is rather than how much it streams today:
 // - categories mode: a song whose best version is ranked this high is a hit anywhere, whatever the category
-const CAT_CAP = { expert: 830000, impossible: 730000 }
+const CAT_CAP = { expert: 790000, impossible: 720000 }
 // - a song found in several categories' lists is widely known (Turn Down for What is in 6)
 const XMAX = { expert: 4, impossible: 3 }
 const xIdx = { n: -1, m: new Map() }
@@ -1411,9 +1411,10 @@ const xcount = t => {
   }
   return xIdx.m.get(skey(t)) || 0
 }
-// - one of the 3 biggest songs of an artist with millions of fans (5 biggest for Impossible): a signature hit
+// - a signature hit: one of the 3 biggest songs of an artist with 1.5M+ fans (5 biggest and 700k+ fans for
+//   Impossible), or an artist's very biggest song when it is a hit itself (one-hit wonders: Savage Love, 40k fans)
 const artistSig = new Map()
-async function signature(t, tr) {
+async function signature(t, tr, top = rankOf(t)) {
   const id = tr.artist && tr.artist.id; if (!id) return 99
   let a = artistSig.get(id)
   if (!a) {
@@ -1423,7 +1424,7 @@ async function signature(t, tr) {
   }
   // Finland is a small market: a Finnish signature hit needs a tenth of the fans
   const f = FI_CATS.has(t.c) ? .1 : 1, pos = a.top.findIndex(x => sameTitle(x, t.title))
-  return pos < 0 ? 99 : pos < 3 && a.fans >= 2e6 * f ? 1 : pos < 5 && a.fans >= 1e6 * f ? 2 : 99
+  return pos < 0 ? 99 : pos < 3 && a.fans >= 1.5e6 * f ? 1 : pos === 0 && effRank(t, top) >= 650000 ? 1 : pos < 5 && a.fans >= 7e5 * f ? 2 : 99
 }
 // checks the round's song against its category before it plays; a failed check picks another song
 async function checkSong(t, tr, d = curDiff) {
@@ -1473,14 +1474,15 @@ async function checkSong(t, tr, d = curDiff) {
   // the most popular version of the song decides its level (Easy songs never land in Impossible): in run and
   // Unlimited by the level's rank band, in categories mode by the cap for Expert and Impossible
   const hard = d === 'expert' || d === 'impossible'
+  let top = rankOf(t)
   if ((mode !== 'cats' && RBAND[d]) || (mode === 'cats' && CAT_CAP[d])) {
     const r = await dz('search?q=' + encodeURIComponent('artist:"' + t.artist + '" track:"' + t.title + '"') + '&limit=6')
-    const top = Math.max(rankOf(t), ...((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).map(x => x.rank || 0))
+    top = Math.max(rankOf(t), ...((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).map(x => x.rank || 0))
     if (effRank(t, top) >= (mode === 'cats' ? CAT_CAP[d] : RBAND[d][1])) return 'fame'
   }
   if (hard) {
     if (xcount(t) >= XMAX[d]) return 'fame'
-    const sig = await signature(t, tr)
+    const sig = await signature(t, tr, top)
     if (sig === 1 || (sig === 2 && d === 'impossible')) return 'fame'
   }
   return ''
