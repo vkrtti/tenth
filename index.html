@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261217003000'
+const BUILD = '20261217013000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -670,11 +670,12 @@ const clean = (arr, score, cat) => {
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
 const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
-const cGet = i => { try { const c = JSON.parse(localStorage.getItem(CKEY + i)); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
+const cKey = i => CKEY + i + (OPT(i).v ? 'v' + OPT(i).v : '')
+const cGet = i => { try { const c = JSON.parse(localStorage.getItem(cKey(i))); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
-  try { localStorage.setItem(CKEY + i, v) } catch {
-    try { Object.keys(localStorage).filter(k => k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(CKEY + i, v) } catch {}
+  try { localStorage.setItem(cKey(i), v) } catch {
+    try { Object.keys(localStorage).filter(k => k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(cKey(i), v) } catch {}
   }
 }
 
@@ -685,13 +686,17 @@ const HOUSE_NOW = ['FISHER','John Summit','Chris Lake','Dom Dolla','Mau P','Fred
 const TRANCE_NOW = ['Armin van Buuren','KI/KI','Ben Nicky','Aly & Fila','Andrew Rayel','Cosmic Gate','Gareth Emery','Above & Beyond','Ilan Bluestone','Craig Connelly','Giuseppe Ottaviani','Markus Schulz','Sean Tyas','Ferry Corsten','Vini Vici','Astrix','Indira Paganotto','Maddix','Simon Patterson','Paul van Dyk','Tiësto','Oliver Heldens','Christopher Lawrence','Allen Watts','Paul Denton','Will Atkinson','Talla 2XLC','Alex M.O.R.P.H.','Bryan Kearney','Estiva']
 const RAP_NOW = ['Drake','Kendrick Lamar','Travis Scott','Future','Metro Boomin','21 Savage','Lil Baby','Gunna','Playboi Carti','Lil Uzi Vert','Central Cee','Dave','Stormzy','Skepta','Headie One','Digga D','Aitch','J Hus','Doja Cat','Megan Thee Stallion','Cardi B','Nicki Minaj','Ice Spice','GloRilla','Sexyy Red','Jack Harlow','Lil Nas X','Polo G','Rod Wave','YoungBoy Never Broke Again','Lil Durk','J. Cole','Tyler, The Creator','Don Toliver','Ken Carson','Yeat','Pop Smoke','Kodak Black','Moneybagg Yo','Lil Tecca','Latto','Tion Wayne','Russ Millions','Fredo','ArrDee','Unknown T','Doechii','Destroy Lonely','Lil Yachty','A$AP Rocky','Eminem','Kanye West','Post Malone','Offset','Quavo','BigXthaPlug','Shaboozey','Tyla','Kenny Mason','Sleepy Hallow','Nines','Potter Payper','Chase & Status']
 const ROCK_NOW = ['Sleep Token','Bring Me The Horizon','Bad Omens','Ghost','Spiritbox','Architects','Falling In Reverse','Arctic Monkeys','Måneskin','Royal Blood','Greta Van Fleet','Nothing More','Starset','I Prevail','Motionless In White','Knocked Loose','Electric Callboy','Wage War','Polaris','Parkway Drive','Avenged Sevenfold','Shinedown','Three Days Grace','Bad Wolves','Papa Roach','Linkin Park','Foo Fighters','Muse','Imagine Dragons','Twenty One Pilots','The Warning','Highly Suspect','Badflower','Dayseeker','Thornhill','Loathe','Northlane','Ice Nine Kills','Asking Alexandria','Of Mice & Men','Breaking Benjamin','Halestorm','Rise Against','Nova Twins','Fever 333','Pierce The Veil','Sum 41','Machine Gun Kelly','YUNGBLUD','Palaye Royale','Beartooth','Gojira','Mastodon','Trivium','Lorna Shore','Jinjer','Babymetal','Poppy','Bilmuri','Fit For A King','Currents','Kublai Khan TX','Make Them Suffer','While She Sleeps','Enter Shikari','Bury Tomorrow','The Hu','Turnstile','Deftones','Volbeat','Disturbed','Slipknot']
+// All-time metal: only these artists (Deezer's metal playlists also carry Bon Jovi, Red Hot Chili Peppers, Dire Straits,
+// and its genre tags can't tell: Iron Maiden and Linkin Park have no album tagged Metal). Hard rock (AC/DC, Guns N' Roses,
+// Van Halen, KISS, Def Leppard) is left to All-time rock.
+const METAL_ALL = ['Metallica','Iron Maiden','Black Sabbath','Ozzy Osbourne','Judas Priest','Motörhead','Dio','Rainbow','Saxon','Accept','Scorpions','Manowar','Diamond Head','Venom','Mercyful Fate','King Diamond','Celtic Frost','Doro','W.A.S.P.','Mötley Crüe','Twisted Sister','Skid Row','Quiet Riot','Ratt','Dokken','Megadeth','Slayer','Anthrax','Testament','Exodus','Overkill','Kreator','Sodom','Destruction','Death Angel','Annihilator','Nuclear Assault','Pantera','Sepultura','Soulfly','Machine Head','Lamb of God','DevilDriver','Fear Factory','Ministry','Danzig','Type O Negative','Alice in Chains','Faith No More','TOOL','Slipknot','Korn','KoЯn','System of a Down','Deftones','Linkin Park','Limp Bizkit','Rage Against the Machine','Papa Roach','P.O.D.','P.O.D','Static-X','Mudvayne','Coal Chamber','Sevendust','Disturbed','Godsmack','Drowning Pool','Rob Zombie','White Zombie','Marilyn Manson','Body Count','Evanescence','Five Finger Death Punch','Avenged Sevenfold','Bullet for My Valentine','Trivium','Killswitch Engage','As I Lay Dying','All That Remains','August Burns Red','Hatebreed','Mastodon','Gojira','Ghost','Volbeat','Avatar','In This Moment','Sleep Token','Spiritbox','Jinjer','Bring Me the Horizon','Architects','Parkway Drive','While She Sleeps','Lorna Shore','Knocked Loose','Whitechapel','Thy Art Is Murder','Suicide Silence','Motionless In White','Ice Nine Kills','Falling In Reverse','Bad Omens','I Prevail','Beartooth','Asking Alexandria','Of Mice & Men','Atreyu','Black Veil Brides','Wage War','Polaris','Electric Callboy','BABYMETAL','Amaranthe','Rammstein','Nightwish','Within Temptation','Epica','Lacuna Coil','Delain','Kamelot','Avantasia','Helloween','Blind Guardian','Gamma Ray','Edguy','Rhapsody of Fire','HammerFall','DragonForce','Stratovarius','Sonata Arctica','Sabaton','Powerwolf','Gloryhammer','Alestorm','Eluveitie','Ensiferum','Korpiklaani','Turisas','Wintersun','Wind Rose','The HU','Battle Beast','Beast in Black','Children of Bodom','Amorphis','Insomnium','Apocalyptica','Lordi','HIM','Swallow the Sun','Norther','In Flames','Dark Tranquillity','At the Gates','Soilwork','Arch Enemy','Amon Amarth','Opeth','Meshuggah','Katatonia','Paradise Lost','Bathory','Dimmu Borgir','Mayhem','Darkthrone','Behemoth','Cradle of Filth','Carcass','Cannibal Corpse','Obituary','Morbid Angel','Napalm Death','Iced Earth','Queensrÿche','Dream Theater','Symphony X','Savatage','Hypocrisy','Equilibrium','Moonspell','Rotting Christ','LANDMVRKS','Rise Of The Northstar','Northlane','Fit For A King','Chelsea Grin','Heaven Shall Burn','Caliban','Sylosis','Kerry King','Malevolence']
 const CATS = [
  // 0-5 big mixes: 8 searches each, so ~30 playlists feed one category
  ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
  ['Modern hits', ['2010s hits','2020s hits','best of 2010s','hits 2024','hits 2025','top hits 2026','pop hits 2019','biggest hits 2010s'], 0, 0, { min: 2010, must: /hit|201|202|pop|top/i }],
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','rock hits'], 0, 0, { must: /rock/i }],
  ['Modern rock & metal', ['modern rock','modern metal','rock hits 2020s','new rock','metalcore hits','alternative rock 2020s','rock 2025','modern rock hits'], 0, 0, { min: 2010, artists: ROCK_NOW, must: /rock|metal|core|alt|emo|punk/i }],
- ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i }],
+ ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i, artists: METAL_ALL, top: 10, only: true, v: 2 }],
  ['All-time rap', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rap hits','90s hip hop','2000s hip hop','rap anthems','best hip hop of all time'], 0, 0, { must: /rap|hip.?hop/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 6-7 today
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
@@ -738,6 +743,8 @@ const CATS = [
  ['All-time R&B', ['rnb classics','throwback rnb','90s rnb','2000s rnb','r&b hits','best rnb songs of all time','rnb slow jams','neo soul classics'], 0, 0, { must: /r&b|rnb|r ?n ?b|slow jam|soul/i }]
 ]
 const OPT = i => CATS[i][4] || {}
+const onlySets = new Map()
+const onlyOk = (i, a) => { let S = onlySets.get(i); if (!S) { S = new Set(OPT(i).artists.flatMap(vs)); onlySets.set(i, S) } return vs(a || '').some(v => S.has(v)) }
 const GROUPS = [
  ['Big mixes', [0,1,2,3,4,5,40]],
  ['Today', [6,7]],
@@ -846,10 +853,12 @@ async function catTracks(i, say) {
   if (OPT(i).artists) {
     const tops = await limit(OPT(i).artists.map(a => async () => {
       const f = await dz('search/artist?q=' + encodeURIComponent(a) + '&limit=1'), ar = f && f.data && f.data[0]
-      return ar && ck(ar.name) === ck(a) ? dz('artist/' + ar.id + '/top?limit=25') : null
-    }), 4)
+      return ar && ck(ar.name) === ck(a) ? dz('artist/' + ar.id + '/top?limit=' + (OPT(i).top || 25)) : null
+    }), OPT(i).only ? 8 : 4)
     for (const r of tops) for (const t of (r && r.data) || []) raw.push(t)
   }
+  // only the listed artists (main artist of the song)
+  if (OPT(i).only) raw = raw.filter(t => onlyOk(i, t.artist && t.artist.name))
   if (chart) { try { raw = raw.concat((await dz('chart/0/tracks?limit=100')).data || []) } catch (e) { diag.err = diag.err || e.message } }
   // songs found on many playlists are the recognizable ones: rank them first
   const hits = new Map()
@@ -1098,7 +1107,7 @@ async function pickFor(d, say) {
   // the level's own categories first, then any other category that has songs at this fame level
   // the level's own categories first (loaded ones before ones that still need loading), then the rest as a fallback,
   // so an Easy round never takes Finnish metal just because it happens to be loaded already
-  const ready = c => catCache.has(c) || !!localStorage.getItem(CKEY + c)
+  const ready = c => catCache.has(c) || !!localStorage.getItem(cKey(c))
   const own = shuf(T[d]), rest = shuf(Object.values(T).flat().filter(c => !T[d].includes(c)))
   let order = [...new Set(own.filter(ready).concat(own.filter(c => !ready(c)), rest.filter(ready), rest.filter(c => !ready(c))))]
   // the last two rounds' categories go to the back, so one category doesn't take over a game
@@ -1402,7 +1411,7 @@ async function tieredRound() {
 // classic and Finnish albums are often tagged Pop, so those categories aren't checked
 // rap categories take Rap/Hip Hop albums only (R&B has its own category); R&B takes R&B, Soul & Funk and Pop (much R&B is tagged Pop)
 const FI_METAL_OK = ['HIM'], metalArtist = new Map()
-const GENRES = { 3: [152, 85, 464], 5: [116], 14: [116], 40: [165, 169, 132], 4: [464, 152, 85], 7: [116], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
+const GENRES = { 3: [152, 85, 464], 5: [116], 14: [116], 40: [165, 169, 132], 7: [116], 17: [113, 106], 18: [113, 106], 19: [113, 106], 20: [113, 106], 21: [113, 106], 22: [106, 113] }
 const artistLang = new Map(), artistFi = new Map(), dKeys = new Map()
 // song keys of a decade list, built once (only from lists already loaded or saved)
 const decadeKeys = c => { if (dKeys.has(c)) return dKeys.get(c); const l = catCache.get(c) || cGet(c); if (!l) return new Set(); const k = new Set(l.map(x => canon(x.title) + '|' + ck(x.artist))); dKeys.set(c, k); return k }
@@ -1485,6 +1494,7 @@ async function checkSong(t, tr, d = curDiff) {
     }
     if (bad) return 'lang'
   }
+  if (OPT(t.c).only && !onlyOk(t.c, t.artist)) return 'genre'
   if (GENRES[t.c] && al.id) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
