@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261217022000'
+const BUILD = '20261217023000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1479,10 +1479,11 @@ async function checkSong(t, tr, d = curDiff) {
   // aren't checked this way: their songs carry reissue dates and late ISRCs (the ISRC system started in 1986)
   if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
   // 60s-90s: dates can't be trusted (Beat It shows 1999), so a late date only counts when the song is also on a newer
-  // decade's list and the date falls in that decade (Mr. Brightside, 2004, on 2000s lists, was in 80s hits)
+  // decade's list and the date is no more than ten years before that decade (Mr. Brightside, 2004, on 2010s lists,
+  // was in 80s hits; Beat It, 1999, also on 2010s lists, stays)
   if (DECADE_END[t.c] && !o.max && y >= DECADE_END[t.c] + 3 && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) {
     const k = canon(t.title) + '|' + ck(t.artist)
-    for (let d = t.c + 1; d <= 13; d++) if (y >= DECADE_END[d] - 9 && decadeKeys(d).has(k)) return 'year'
+    for (let c = t.c + 1; c <= 13; c++) if (y >= DECADE_END[c] - 19 && decadeKeys(c).has(k)) return 'year'
   }
   // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
   // but an artist whose top songs are mostly French or Spanish is not an English-language act
