@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261217024000'
+const BUILD = '20261221034500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -670,7 +670,7 @@ const clean = (arr, score, cat) => {
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
 const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
-const cKey = i => CKEY + i + (OPT(i).v ? 'v' + OPT(i).v : '')
+const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm2' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(cKey(i))); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -702,18 +702,18 @@ const CATS = [
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
  ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 8-13 decades
- ['60s hits', ['60s hits','sixties classics','60s pop','60s rock'], 0, 0, { min: 1958, must: /60|sixties/i }],
- ['70s hits', ['70s hits','seventies classics','70s rock','70s pop'], 0, 0, { min: 1968, must: /70|seventies/i }],
- ['80s hits', ['80s hits','eighties classics','80s pop','80s rock'], 0, 0, { min: 1978, must: /80|eighties/i }],
- ['90s hits', ['90s hits','nineties classics','90s pop','90s dance'], 0, 0, { min: 1988, must: /90|nineties/i }],
- ['2000s hits', ['2000s hits','00s pop','2000s party','noughties'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
- ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
+ ['60s hits', ['60s hits','sixties classics','60s pop','60s rock','best of 60s','60s classics','60s music','60s party'], 0, 0, { min: 1958, must: /60|sixties/i }],
+ ['70s hits', ['70s hits','seventies classics','70s rock','70s pop','best of 70s','70s classics','70s music','70s disco'], 0, 0, { min: 1968, must: /70|seventies/i }],
+ ['80s hits', ['80s hits','eighties classics','80s pop','80s rock','best of 80s','80s classics','80s music','80s party'], 0, 0, { min: 1978, must: /80|eighties/i }],
+ ['90s hits', ['90s hits','nineties classics','90s pop','90s dance','best of 90s','90s classics','90s music','90s party'], 0, 0, { min: 1988, must: /90|nineties/i }],
+ ['2000s hits', ['2000s hits','00s pop','2000s party','noughties','best of 2000s','2000s classics','2000s music','00s hits'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
+ ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s','2010s classics','2010s music','10s hits','2010s throwback'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
  // 14-16 pop & hip-hop
  ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { must: /hip.?hop|rap/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
- ['Pop divas', ['pop divas','female pop hits','girl power','divas'], 0, 0, { must: /diva|female|girl|women|woman|queen|ladies/i }],
- ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits'], 0, 0, { must: /boy|girl|band|group/i }],
+ ['Pop divas', ['pop divas','female pop hits','girl power','divas','queens of pop','women of pop','female artists hits','pop queens'], 0, 0, { must: /diva|female|girl|women|woman|queen|ladies/i }],
+ ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits','best boy bands','girl groups 2000s'], 0, 0, { must: /boy|girl|band|group/i }],
  // 17-22 electronic
- ['EDM & festival', ['edm hits','festival anthems','edm classics','big room','edm 2010s','tomorrowland anthems'], 0, 0, { must: /edm|festival|big room|tomorrowland|dance|electro|club|rave/i }],
+ ['EDM & festival', ['edm hits','festival anthems','edm classics','big room','edm 2010s','tomorrowland anthems','edm party','festival hits'], 0, 0, { must: /edm|festival|big room|tomorrowland|dance|electro|club|rave/i }],
  ['House classics', ['house classics','house music hits','90s house','deep house hits','classic house anthems','house anthems'], 0, 0, { must: /house/i }],
  ['House trending', ['house music 2026','tech house 2026','house hits 2025','tech house hits','house trending','afro house 2025'], 0, 0, { min: 2022, artists: HOUSE_NOW , must: /house/i }],
  ['Trance classics', ['trance classics','trance anthems','uplifting trance','vocal trance','90s trance','2000s trance'], 0, 0, { must: /trance/i }],
@@ -730,8 +730,8 @@ const CATS = [
  ['Finnish today', ['suomen top 50','uudet suomihitit','suomi hitit 2025','suomi listahitit','kotimaiset hitit 2026','suomihitit 2024','kotimaiset hitit','uutta kotimaista','suomi hitit 2026'], 0, 'fi', { min: 2020 , must: /202|uud|uutta|top|lista|hitit|kotimai/i }],
  ['Finnish party songs', ['suomi bilebiisit','bilebiisit','suomi bileet','festarihitit','suomi juhlat','kotimaiset bilebiisit','suomi biletys','kotimaiset juhlabiisit','suomi karaoke'], 0, 'fi', { must: /bile|juhl|festari|party|karaoke|bilee/i }],
  // 32-35 moods
- ['One-hit wonders', ['one hit wonders','80s one hit wonders','90s one hit wonders','2000s one hit wonders','one hit wonders 70s','greatest one hit wonders'], 0, 0, { must: /one.?hit/i }],
- ['Christmas hits & classics', ['christmas songs','christmas hits','christmas classics','xmas','christmas pop','classic christmas'], 0, 0, { must: /christmas|xmas|x-mas|holiday/i }],
+ ['One-hit wonders', ['one hit wonders','80s one hit wonders','90s one hit wonders','2000s one hit wonders','one hit wonders 70s','greatest one hit wonders','one hit wonders 60s','2010s one hit wonders'], 0, 0, { must: /one.?hit/i }],
+ ['Christmas hits & classics', ['christmas songs','christmas hits','christmas classics','xmas','christmas pop','classic christmas','christmas party','christmas favourites'], 0, 0, { must: /christmas|xmas|x-mas|holiday/i }],
  ['Love songs', ['love songs','power ballads','romantic songs','ballads','love songs 80s 90s','greatest love songs'], 0, 0, { must: /love|ballad|romantic|romance/i }],
  ['Party anthems', ['party anthems','party hits','club classics','pre party','party classics','dance party hits'], 0, 0, { must: /party|club|anthem|dance|bangers/i }],
  // 36-39 coming soon (guess the movie, game or anime)
@@ -785,7 +785,11 @@ const MAX = 2500, PER_Q = 4, catCache = new Map()
 const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .85 * (rank / 1e6) + .15 * Math.min(hits, 6) / 6 }
 // every category keeps its best-known half, Finnish ones too: a picked category is one the player knows,
 // so no category gets harder songs than another; the level only moves down that category's own ranking
-const keepHalf = (list, full) => { const l = list.slice().sort((a, b) => fame(b) - fame(a)); return full ? l : l.slice(0, Math.max(Math.min(60, l.length), Math.ceil(l.length * .5))) }
+// list sizes in Dec 2026 plus 300: the extra searches rank the hits better, these keep the growth to 300 songs
+const GROW = { 0: 1864, 1: 1289, 2: 1517, 4: 1441, 5: 1700, 6: 1308, 7: 1823, 8: 706, 9: 852, 10: 648, 11: 745, 12: 878, 13: 894,
+  14: 1408, 15: 829, 16: 782, 17: 735, 18: 863, 19: 1678, 20: 1503, 21: 1277, 22: 1537, 32: 733, 33: 785, 34: 1245, 35: 1216, 40: 1313 }
+// the better-known half, plus `more` of the next best-known (international categories take 300 more)
+const keepHalf = (list, full, more = 0) => { const l = list.slice().sort((a, b) => fame(b) - fame(a)); return full ? l : l.slice(0, Math.max(Math.min(60, l.length), Math.ceil(l.length * .5) + more)) }
 // Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
 // artist (many sing in English), or an artist with 2+ Finnish-looking songs in the same category
 const FI_WORDS = new Set('ja on en mä sä me te ei se ku kun mun sun tää oon oot yö sydän rakkaus minä sinä olen tänään taas aina kaikki tule tulee mitä miksi missä kanssa niin vaan tai kuin pois enää koska kotiin ilta kesä talvi kaupunki vielä vain kaks yks mut sut mua sua meille elämä maailma päivä nainen mies tyttö poika suomi helsinki oulu tampere turku ole oli olla jos kuka tää tuu nää mut älä anna ota sinne täällä siellä kaunis pieni iso uusi vanha hyvä paha yksin kaksin mulle sulle mun sun meidän teidän heidän joka tämä tuo nyt sitten vielä'.split(' '))
@@ -881,7 +885,7 @@ async function catTracks(i, say) {
   }
   // at most 25 songs per artist, so one band can't fill a category
   { const n = new Map(); out = out.filter(t => { const a = ck(t.artist), k = (n.get(a) || 0) + 1; n.set(a, k); return k <= 25 }) }
-  out = keepHalf(out, false).slice(0, MAX)
+  out = keepHalf(out, false, CATS[i][3] === 'fi' ? 0 : 300).slice(0, Math.min(MAX, GROW[i] || MAX))
   if (out.length) { catCache.set(i, out); cPut(i, out) }
   warmNewer(i)
   return out

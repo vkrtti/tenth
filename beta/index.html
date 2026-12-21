@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221033000'
+const BUILD = '20261221034500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -670,7 +670,7 @@ const clean = (arr, score, cat) => {
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
 const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
-const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
+const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm2' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(cKey(i))); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -785,6 +785,9 @@ const MAX = 2500, PER_Q = 4, catCache = new Map()
 const fame = t => { const hits = Math.floor((t.sc || 0) / 1e6), rank = (t.sc || 0) % 1e6; return .85 * (rank / 1e6) + .15 * Math.min(hits, 6) / 6 }
 // every category keeps its best-known half, Finnish ones too: a picked category is one the player knows,
 // so no category gets harder songs than another; the level only moves down that category's own ranking
+// list sizes in Dec 2026 plus 300: the extra searches rank the hits better, these keep the growth to 300 songs
+const GROW = { 0: 1864, 1: 1289, 2: 1517, 4: 1441, 5: 1700, 6: 1308, 7: 1823, 8: 706, 9: 852, 10: 648, 11: 745, 12: 878, 13: 894,
+  14: 1408, 15: 829, 16: 782, 17: 735, 18: 863, 19: 1678, 20: 1503, 21: 1277, 22: 1537, 32: 733, 33: 785, 34: 1245, 35: 1216, 40: 1313 }
 // the better-known half, plus `more` of the next best-known (international categories take 300 more)
 const keepHalf = (list, full, more = 0) => { const l = list.slice().sort((a, b) => fame(b) - fame(a)); return full ? l : l.slice(0, Math.max(Math.min(60, l.length), Math.ceil(l.length * .5) + more)) }
 // Finnish categories keep Finnish songs only: Finnish letters or words in the title/artist, a known Finnish
@@ -882,7 +885,7 @@ async function catTracks(i, say) {
   }
   // at most 25 songs per artist, so one band can't fill a category
   { const n = new Map(); out = out.filter(t => { const a = ck(t.artist), k = (n.get(a) || 0) + 1; n.set(a, k); return k <= 25 }) }
-  out = keepHalf(out, false, CATS[i][3] === 'fi' ? 0 : 300).slice(0, MAX)
+  out = keepHalf(out, false, CATS[i][3] === 'fi' ? 0 : 300).slice(0, Math.min(MAX, GROW[i] || MAX))
   if (out.length) { catCache.set(i, out); cPut(i, out) }
   warmNewer(i)
   return out
