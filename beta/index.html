@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221051500'
+const BUILD = '20261221053000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -920,11 +920,11 @@ const SHORT = { easy: 'Easy', medium: 'Med', hard: 'Hard', expert: 'Exp', imposs
 const DIFFS = {
   ramp:       { name: 'Increasing', cats: BIG, top: 1e9, note: 'Easy → Medium → Hard → Expert → Impossible', cnote: 'Easy → Medium → Hard → Expert → Impossible' },
   mixed:      { name: 'Mixed',      cats: BIG, top: 1e9, note: 'A random difficulty every round', cnote: 'A random difficulty every round' },
-  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 5% of the songs' },
-  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'Songs ranked 5–12%: still well known' },
-  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'Songs ranked 12–22% in the category' },
-  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'Songs ranked 22–35% in the category' },
-  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 35–50%: the deepest it goes' }
+  easy:       { name: 'Easy',       band: [0, 700],      fband: [0, .2],  note: 'The biggest hits', cnote: 'The best-known 6.5% of the songs' },
+  medium:     { name: 'Medium',     band: [700, 2000],   fband: [.2, .4], note: 'Well-known songs', cnote: 'Songs ranked 6.5–15%: still well known' },
+  hard:       { name: 'Hard',       band: [2000, 4000],  fband: [.4, .6], note: 'Less obvious picks', cnote: 'Songs ranked 15–27% in the category' },
+  expert:     { name: 'Expert',     band: [4000, 6500],  fband: [.6, .8], note: 'Deep cuts', cnote: 'Songs ranked 27–42% in the category' },
+  impossible: { name: 'Impossible', band: [6500, 1e9],   fband: [.8, 1],  note: 'The rarest songs in the pool', cnote: 'Songs ranked 42–75%: the deepest it goes' }
 }
 for (const k of LEVELS) Object.assign(DIFFS[k], { ladder: LADDER, start: '0', cats: BIG, top: 1e9 })
 // 5-song run and Unlimited: the level sets how famous the song is worldwide (Deezer rank, 0–1,000,000),
@@ -1064,8 +1064,9 @@ const englishText = t => {
   if (FOREIGN.test(bare)) return false
   return new Set(bare.split(/[^a-z]+/).filter(w => SHORTF.has(w))).size < 2
 }
-// category game: difficulty bands cover only the best-known half of a category (the far tail holds the stray songs)
-for (const [k, b] of Object.entries({ easy: [0, .08], medium: [.08, .18], hard: [.18, .32], expert: [.32, .5], impossible: [.5, .75] })) DIFFS[k].fband = b
+// category game: difficulty bands by share of the category's ranking (the far tail holds the stray songs). Narrowed in Dec
+// 2026 when lists grew by 300: Easy holds about as many songs as before (Rapp Snitch Knishes had slipped into Easy)
+for (const [k, b] of Object.entries({ easy: [0, .065], medium: [.065, .15], hard: [.15, .27], expert: [.27, .42], impossible: [.42, .75] })) DIFFS[k].fband = b
 const pills = (id, get, set, noteId, noteKey) => {
   const show = () => { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === get())); $(noteId).textContent = DIFFS[get()][noteKey] }
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.d); show() }
