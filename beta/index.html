@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221043000'
+const BUILD = '20261221044500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1466,6 +1466,19 @@ async function signature(t, tr, top = rankOf(t)) {
   return pos < 0 ? 99 : pos < 3 && a.fans >= 1.5e6 * f ? 1 : pos === 0 && effRank(t, top) >= 650000 ? 1 : pos < 5 && a.fans >= 7e5 * f ? 2 : 99
 }
 // checks the round's song against its category before it plays; a failed check picks another song
+// the earliest year of any version of the song on Deezer (release date or ISRC year, whichever is earlier)
+const firstYears = new Map()
+const yearOf = tr => { const ry = +((tr && tr.release_date) || '').slice(0, 4) || 9999, m = /^[A-Z]{2}[A-Z0-9]{3}(\d{2})/.exec((tr && tr.isrc) || ''); return Math.min(ry, m ? (+m[1] > 40 ? 1900 : 2000) + +m[1] : 9999) }
+async function firstYear(t, tr) {
+  const k = canon(t.title) + '|' + ck(t.artist)
+  if (!firstYears.has(k)) firstYears.set(k, (async () => {
+    const r = await dz('search?q=' + encodeURIComponent('artist:"' + t.artist + '" track:"' + t.title + '"') + '&limit=10')
+    const l = ((r && r.data) || []).filter(x => x.artist && same(x.artist.name, t.artist) && sameTitle(x.title_short || x.title, t.title)).slice(0, 8)
+    const ys = await Promise.all(l.map(async x => yearOf(await dz('track/' + x.id))))
+    return Math.min(yearOf(tr), ...ys)
+  })().catch(() => yearOf(tr)))
+  return firstYears.get(k)
+}
 async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
   // the ISRC holds the year the recording was first registered ("USUM70112345" → 2001), which a re-release keeps
@@ -1488,14 +1501,19 @@ async function checkSong(t, tr, d = curDiff) {
   // decade's list and the date fits there: Mr. Brightside (2004) on 2010s lists left 80s hits, Beat It (1999) stays.
   // The next decade's list is checked only for 90s hits: dates from the 90s on hold (Toxic, 2003), while songs around
   // the 80s turns carry late reissue dates (La Isla Bonita shows 1999) and sit on both lists anyway.
-  if (DECADE_END[t.c] && !o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) {
+  // Compilations count too (How You Remind Me came from "The Best of Nickelback", 2013); the earliest version of the
+  // song on Deezer then decides, so an old song on a new playlist keeps its place (Take On Me: 1978)
+  if (DECADE_END[t.c] && !o.max && y >= DECADE_END[t.c] + 3) {
     const k = canon(t.title) + '|' + ck(t.artist)
-    for (let c = t.c + 1; c <= 13; c++) if ((c > t.c + 1 || t.c === 11) && y >= Math.max(DECADE_END[t.c] + 3, DECADE_END[c] - 19)) {
-      // the newer list may not be on this device yet (How You Remind Me, 2001, played in 80s hits): wait for it
+    for (let c = t.c + 1; c <= 13; c++) {
+      const need = Math.max(DECADE_END[t.c] + 3, DECADE_END[c] - 19)
+      if (!(c > t.c + 1 || t.c === 11) || y < need) continue
+      // the newer list may not be on this device yet: wait for it
       if (!catCache.has(c) && !cGet(c)) await loadList(c)
-      if (decadeKeys(c).has(k)) return 'year'
+      if (decadeKeys(c).has(k) && await firstYear(t, tr) >= need) return 'year'
     }
   }
+
   // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
   // but an artist whose top songs are mostly French or Spanish is not an English-language act
   // Finnish categories: an artist outside the Finnish list whose best-known songs aren't Finnish is out (Dua Lipa)
