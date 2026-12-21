@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221040000'
+const BUILD = '20261221043000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -837,7 +837,9 @@ function fiOnly(list) {
 const FOREIGN_ARTISTS = new Set(['rammstein','eisbrecher','oomph','unheilig','die toten hosen','die arzte','scooter','helene fischer','andrea berg','beatrice egli','wolfgang petry','vanessa mai','matthias reim','roland kaiser','howard carpendale','dj otzi','mickie krause','peter wackel','lou bega','abba','roxette','europe','sabaton','in flames','amon amarth','avicii','swedish house mafia','alan walker','kygo','a ha','aqua','vengaboys','e type','dr alban','haddaway','ace of base','basshunter','rednex','miami beatz','zara larsson','tove lo','robyn','loreen','mans zelmerlow','ghost','dimmu borgir','mayhem','burzum','emperor','gojira','ramones','metallica','iron maiden','acdc','ac dc','scorpions','accept','helloween','kreator','sodom','u d o','blind guardian','gamma ray','edguy','powerwolf','grave digger','running wild','dream theater','slayer','megadeth','pantera','judas priest','black sabbath','motorhead','manowar','hammerfall','dragonforce','within temptation','epica','arch enemy','opeth','katatonia','tiamat','dark tranquillity','soilwork','meshuggah','bathory','rhapsody','lacuna coil','eluveitie','alestorm','wind rose','gloryhammer','dschinghis khan','nena','modern talking','boney m','pitbull','rihanna','shakira','laura pausini','eros ramazzotti'])
 let diag = {}
 // the newer decades' lists feed the 60s-90s year check: load them quietly once an older decade is in use
-const warmNewer = i => { if (i >= 8 && i <= 11) setTimeout(async () => { for (let d = i + 1; d <= 13; d++) if (!catCache.has(d) && !cGet(d)) try { await catTracks(d, () => {}) } catch {} }, 5000) }
+// one load per list at a time: the year check below may wait for a list the background load already started
+const listP = new Map(), loadList = d => { if (!listP.has(d)) listP.set(d, catTracks(d, () => {}).catch(() => [])); return listP.get(d) }
+const warmNewer = i => { if (i >= 8 && i <= 11) setTimeout(async () => { for (let d = i + 1; d <= 13; d++) if (!catCache.has(d) && !cGet(d)) await loadList(d) }, 0) }
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
   const hit = cGet(i)
@@ -1488,7 +1490,11 @@ async function checkSong(t, tr, d = curDiff) {
   // the 80s turns carry late reissue dates (La Isla Bonita shows 1999) and sit on both lists anyway.
   if (DECADE_END[t.c] && !o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) {
     const k = canon(t.title) + '|' + ck(t.artist)
-    for (let c = t.c + 1; c <= 13; c++) if ((c > t.c + 1 || t.c === 11) && y >= Math.max(DECADE_END[t.c] + 3, DECADE_END[c] - 19) && decadeKeys(c).has(k)) return 'year'
+    for (let c = t.c + 1; c <= 13; c++) if ((c > t.c + 1 || t.c === 11) && y >= Math.max(DECADE_END[t.c] + 3, DECADE_END[c] - 19)) {
+      // the newer list may not be on this device yet (How You Remind Me, 2001, played in 80s hits): wait for it
+      if (!catCache.has(c) && !cGet(c)) await loadList(c)
+      if (decadeKeys(c).has(k)) return 'year'
+    }
   }
   // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
   // but an artist whose top songs are mostly French or Spanish is not an English-language act
