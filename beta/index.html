@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221050000'
+const BUILD = '20261221051500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -669,7 +669,9 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c18-', CAGE = 3 * 864e5
+// saved lists from older versions just take space
+try { Object.keys(localStorage).filter(k => /^tenth-c\d+-/.test(k) && !k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)) } catch {}
 const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm3' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(cKey(i))); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
@@ -852,10 +854,23 @@ async function catTracks(i, say) {
   const ids = new Set()
   // a playlist must be on topic by its title ("Modern Hits" doesn't feed Modern rock & metal)
   const must = OPT(i).must
-  for (const r of found) for (const pl of ((r && r.data) || []).filter(p => p && p.id && !(p.nb_tracks < 25) && (!must || must.test(p.title || '')) && !(OPT(i).not && OPT(i).not.test(p.title || ''))).slice(0, PER_Q)) ids.add(pl.id)
+  // copies of one playlist saved by other users would count as several votes ("Best Rap Songs of All Time" four times
+  // made Rapp Snitch Knishes an Easy song): the same title with nearly the same length is a copy
+  const seen = []
+  for (const r of found) { let k = 0; for (const pl of ((r && r.data) || []).filter(p => p && p.id && !(p.nb_tracks < 25) && (!must || must.test(p.title || '')) && !(OPT(i).not && OPT(i).not.test(p.title || '')))) {
+    if (k >= PER_Q) break
+    const tn = norm(pl.title || ''), nt = pl.nb_tracks || 0
+    if (ids.has(pl.id) || seen.some(x => x[0] === tn && Math.abs(x[1] - nt) <= Math.max(3, nt * .03))) continue
+    seen.push([tn, nt]); ids.add(pl.id); k++
+  } }
   let n = 0
   const lists = await limit([...ids].map(id => async () => { const r = await dz('playlist/' + id + '/tracks?limit=500'); say('Loading ' + name + ': ' + (++n) + ' of ' + ids.size + ' playlists'); return r }), 4)
-  let raw = lists.flatMap(r => (r && r.data) || [])
+  // a copy under another title: mostly the same songs as a playlist already taken
+  const keptSets = [], uniq = []
+  for (const r of lists) { const d = (r && r.data) || [], S = new Set(d.map(t => t.id)); if (!S.size) continue
+    if (keptSets.some(K => { let n = 0; for (const x of S) if (K.has(x)) n++; return n >= S.size * .7 })) continue
+    keptSets.push(S); uniq.push(d) }
+  let raw = uniq.flat()
   await new Promise(r => setTimeout(r, 0))
   // trending categories also take named artists' current top tracks (DJ Mag Top 100 names)
   if (OPT(i).artists) {
