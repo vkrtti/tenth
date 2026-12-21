@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221044500'
+const BUILD = '20261221050000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1469,6 +1469,8 @@ async function signature(t, tr, top = rankOf(t)) {
 // the earliest year of any version of the song on Deezer (release date or ISRC year, whichever is earlier)
 const firstYears = new Map()
 const yearOf = tr => { const ry = +((tr && tr.release_date) || '').slice(0, 4) || 9999, m = /^[A-Z]{2}[A-Z0-9]{3}(\d{2})/.exec((tr && tr.isrc) || ''); return Math.min(ry, m ? (+m[1] > 40 ? 1900 : 2000) + +m[1] : 9999) }
+const firstAlbums = new Map()
+const firstAlbum = id => { if (!firstAlbums.has(id)) firstAlbums.set(id, dz('artist/' + id + '/albums?limit=100').then(r => Math.min(9999, ...((r && r.data) || []).map(a => +(a.release_date || '').slice(0, 4) || 9999))).catch(() => 0)); return firstAlbums.get(id) }
 async function firstYear(t, tr) {
   const k = canon(t.title) + '|' + ck(t.artist)
   if (!firstYears.has(k)) firstYears.set(k, (async () => {
@@ -1512,6 +1514,9 @@ async function checkSong(t, tr, d = curDiff) {
       if (!catCache.has(c) && !cGet(c)) await loadList(c)
       if (decadeKeys(c).has(k) && await firstYear(t, tr) >= need) return 'year'
     }
+    // a song by an artist with no album from the decade or before, whose every version is later (Photograph,
+    // Nickelback, 2005, on an 80s playlist). Old artists keep their late reissues (Faith: 2010, George Michael)
+    if (await firstYear(t, tr) >= DECADE_END[t.c] + 3 && tr.artist && tr.artist.id && await firstAlbum(tr.artist.id) > DECADE_END[t.c] + 1) return 'year'
   }
 
   // the artist's own best-known songs show their language: a one-word title like "Zoblazo" says nothing,
