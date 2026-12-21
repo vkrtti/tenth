@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221034500'
+const BUILD = '20261221040000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -670,7 +670,7 @@ const clean = (arr, score, cat) => {
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
 const CKEY = 'tenth-c17-', CAGE = 3 * 864e5
-const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm2' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
+const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm3' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
 const cGet = i => { try { const c = JSON.parse(localStorage.getItem(cKey(i))); if (c && Date.now() - c.t < CAGE) return c.d.map(r => mk(r[0], r[1], r[2], r[3], r[4], r[5], '', r[6])) } catch {} return null }
 const cPut = (i, list) => {
   const v = JSON.stringify({ t: Date.now(), d: list.map(x => [x.id, x.title, x.full, x.artist, x.m, x.sc, x.src || '']) })
@@ -702,10 +702,10 @@ const CATS = [
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
  ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  // 8-13 decades
- ['60s hits', ['60s hits','sixties classics','60s pop','60s rock','best of 60s','60s classics','60s music','60s party'], 0, 0, { min: 1958, must: /60|sixties/i }],
- ['70s hits', ['70s hits','seventies classics','70s rock','70s pop','best of 70s','70s classics','70s music','70s disco'], 0, 0, { min: 1968, must: /70|seventies/i }],
- ['80s hits', ['80s hits','eighties classics','80s pop','80s rock','best of 80s','80s classics','80s music','80s party'], 0, 0, { min: 1978, must: /80|eighties/i }],
- ['90s hits', ['90s hits','nineties classics','90s pop','90s dance','best of 90s','90s classics','90s music','90s party'], 0, 0, { min: 1988, must: /90|nineties/i }],
+ ['60s hits', ['60s hits','sixties classics','60s pop','60s rock','best of 60s','60s classics','60s music','60s party'], 0, 0, { min: 1958, must: /60s|'60|1960|sixties/i }],
+ ['70s hits', ['70s hits','seventies classics','70s rock','70s pop','best of 70s','70s classics','70s music','70s disco'], 0, 0, { min: 1968, must: /70s|'70|1970|seventies/i }],
+ ['80s hits', ['80s hits','eighties classics','80s pop','80s rock','best of 80s','80s classics','80s music','80s party'], 0, 0, { min: 1978, must: /80s|'80|1980|eighties/i }],
+ ['90s hits', ['90s hits','nineties classics','90s pop','90s dance','best of 90s','90s classics','90s music','90s party'], 0, 0, { min: 1988, must: /90s|'90|1990|nineties/i }],
  ['2000s hits', ['2000s hits','00s pop','2000s party','noughties','best of 2000s','2000s classics','2000s music','00s hits'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
  ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s','2010s classics','2010s music','10s hits','2010s throwback'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
  // 14-16 pop & hip-hop
