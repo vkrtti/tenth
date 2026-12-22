@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261221053000'
+const BUILD = '20261222110000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -692,6 +692,8 @@ const ROCK_NOW = ['Sleep Token','Bring Me The Horizon','Bad Omens','Ghost','Spir
 // and its genre tags can't tell: Iron Maiden and Linkin Park have no album tagged Metal). Hard rock (AC/DC, Guns N' Roses,
 // Van Halen, KISS, Def Leppard) is left to All-time rock.
 const METAL_ALL = ['Metallica','Iron Maiden','Black Sabbath','Ozzy Osbourne','Judas Priest','Motörhead','Dio','Rainbow','Saxon','Accept','Scorpions','Manowar','Diamond Head','Venom','Mercyful Fate','King Diamond','Celtic Frost','Doro','W.A.S.P.','Mötley Crüe','Twisted Sister','Skid Row','Quiet Riot','Ratt','Dokken','Megadeth','Slayer','Anthrax','Testament','Exodus','Overkill','Kreator','Sodom','Destruction','Death Angel','Annihilator','Nuclear Assault','Pantera','Sepultura','Soulfly','Machine Head','Lamb of God','DevilDriver','Fear Factory','Ministry','Danzig','Type O Negative','Alice in Chains','Faith No More','TOOL','Slipknot','Korn','KoЯn','System of a Down','Deftones','Linkin Park','Limp Bizkit','Rage Against the Machine','Papa Roach','P.O.D.','P.O.D','Static-X','Mudvayne','Coal Chamber','Sevendust','Disturbed','Godsmack','Drowning Pool','Rob Zombie','White Zombie','Marilyn Manson','Body Count','Evanescence','Five Finger Death Punch','Avenged Sevenfold','Bullet for My Valentine','Trivium','Killswitch Engage','As I Lay Dying','All That Remains','August Burns Red','Hatebreed','Mastodon','Gojira','Ghost','Volbeat','Avatar','In This Moment','Sleep Token','Spiritbox','Jinjer','Bring Me the Horizon','Architects','Parkway Drive','While She Sleeps','Lorna Shore','Knocked Loose','Whitechapel','Thy Art Is Murder','Suicide Silence','Motionless In White','Ice Nine Kills','Falling In Reverse','Bad Omens','I Prevail','Beartooth','Asking Alexandria','Of Mice & Men','Atreyu','Black Veil Brides','Wage War','Polaris','Electric Callboy','BABYMETAL','Amaranthe','Rammstein','Nightwish','Within Temptation','Epica','Lacuna Coil','Delain','Kamelot','Avantasia','Helloween','Blind Guardian','Gamma Ray','Edguy','Rhapsody of Fire','HammerFall','DragonForce','Stratovarius','Sonata Arctica','Sabaton','Powerwolf','Gloryhammer','Alestorm','Eluveitie','Ensiferum','Korpiklaani','Turisas','Wintersun','Wind Rose','The HU','Battle Beast','Beast in Black','Children of Bodom','Amorphis','Insomnium','Apocalyptica','Lordi','HIM','Swallow the Sun','Norther','In Flames','Dark Tranquillity','At the Gates','Soilwork','Arch Enemy','Amon Amarth','Opeth','Meshuggah','Katatonia','Paradise Lost','Bathory','Dimmu Borgir','Mayhem','Darkthrone','Behemoth','Cradle of Filth','Carcass','Cannibal Corpse','Obituary','Morbid Angel','Napalm Death','Iced Earth','Queensrÿche','Dream Theater','Symphony X','Savatage','Hypocrisy','Equilibrium','Moonspell','Rotting Christ','LANDMVRKS','Rise Of The Northstar','Northlane','Fit For A King','Chelsea Grin','Heaven Shall Burn','Caliban','Sylosis','Kerry King','Malevolence']
+// Boy bands & girl groups: only these groups (its playlists also carry Britney Spears and Christina Aguilera)
+const BAND_LIST = ['Backstreet Boys','*NSYNC','NSYNC','Take That','Westlife','Boyzone','New Kids On The Block','One Direction','Jonas Brothers','5 Seconds of Summer','The Wanted','Big Time Rush','Hanson','98 Degrees','Boyz II Men','New Edition','Bell Biv DeVoe','Blue','5ive','Five','A1','East 17','Busted','McFly','O-Town','LFO','B2K','Menudo','The Jackson 5','Jackson 5','The Jacksons','The Osmonds','Bay City Rollers','The Monkees','Bros','Color Me Badd','All-4-One','Another Level','911','JLS','Union J','Why Don\'t We','CNCO','PrettyMuch','Dream Street','Il Divo','BTS','Stray Kids','SEVENTEEN','EXO','BIGBANG','ENHYPEN','TOMORROW X TOGETHER','NCT 127','ATEEZ','SHINee','Spice Girls','Destiny\'s Child','TLC','Little Mix','Fifth Harmony','The Pussycat Dolls','Sugababes','Girls Aloud','All Saints','En Vogue','Salt-N-Pepa','SWV','Xscape','Atomic Kitten','B*Witched','Bananarama','The Bangles','The Go-Go\'s','The Supremes','Diana Ross & The Supremes','The Ronettes','The Shirelles','The Shangri-Las','Martha Reeves & The Vandellas','The Marvelettes','The Chiffons','The Crystals','The Pointer Sisters','Sister Sledge','Wilson Phillips','Eternal','Mis-Teeq','3LW','Danity Kane','Cleopatra','The Saturdays','Honeyz','t.A.T.u.','The Andrews Sisters','The Emotions','Labelle','The Three Degrees','BLACKPINK','TWICE','NewJeans','KATSEYE','LE SSERAFIM','aespa','ITZY','Red Velvet','(G)I-DLE','Girls\' Generation','HUNTR/X','Pussycat Dolls','S Club 7','Steps','Vengaboys']
 const CATS = [
  // 0-5 big mixes: 8 searches each, so ~30 playlists feed one category
  ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
@@ -713,7 +715,7 @@ const CATS = [
  // 14-16 pop & hip-hop
  ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { must: /hip.?hop|rap/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  ['Pop divas', ['pop divas','female pop hits','girl power','divas','queens of pop','women of pop','female artists hits','pop queens'], 0, 0, { must: /diva|female|girl|women|woman|queen|ladies/i }],
- ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits','best boy bands','girl groups 2000s'], 0, 0, { must: /boy|girl|band|group/i }],
+ ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits','best boy bands','girl groups 2000s'], 0, 0, { must: /boy|girl|band|group/i, artists: BAND_LIST, top: 10, only: true, v: 1 }],
  // 17-22 electronic
  ['EDM & festival', ['edm hits','festival anthems','edm classics','big room','edm 2010s','tomorrowland anthems','edm party','festival hits'], 0, 0, { must: /edm|festival|big room|tomorrowland|dance|electro|club|rave/i }],
  ['House classics', ['house classics','house music hits','90s house','deep house hits','classic house anthems','house anthems'], 0, 0, { must: /house/i }],
@@ -1521,6 +1523,13 @@ async function checkSong(t, tr, d = curDiff) {
   // the 80s turns carry late reissue dates (La Isla Bonita shows 1999) and sit on both lists anyway.
   // Compilations count too (How You Remind Me came from "The Best of Nickelback", 2013); the earliest version of the
   // song on Deezer then decides, so an old song on a new playlist keeps its place (Take On Me: 1978)
+  // Finnish 80s & 90s: the same idea (Mökkitie, Arttu Wiskari, 2013, was there): a later song is out when every version is
+  // from 2003 on and the artist has no album from before 2001, or when it is on the newer Finnish lists
+  if (t.c === 28 && y >= 2003) {
+    const k = canon(t.title) + '|' + ck(t.artist), fy = await firstYear(t, tr)
+    if (fy >= 2003 && tr.artist && tr.artist.id && await firstAlbum(tr.artist.id) > 2000) return 'year'
+    for (const c of [29, 30]) { if (!catCache.has(c) && !cGet(c)) await loadList(c); if (fy >= 2003 && decadeKeys(c).has(k)) return 'year' }
+  }
   if (DECADE_END[t.c] && !o.max && y >= DECADE_END[t.c] + 3) {
     const k = canon(t.title) + '|' + ck(t.artist)
     for (let c = t.c + 1; c <= 13; c++) {
