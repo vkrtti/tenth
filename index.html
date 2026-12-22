@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261222235500'
+const BUILD = '20261223013000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -669,7 +669,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c19-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c20-', CAGE = 3 * 864e5
 // saved lists from older versions just take space
 try { Object.keys(localStorage).filter(k => /^tenth-c\d+-/.test(k) && !k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)) } catch {}
 const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm3' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
@@ -845,9 +845,11 @@ let diag = {}
 // songs that sit on a category's playlists but don't belong there, taken out when its list is built
 const words_ = x => new Set(x.split(' '))
 // French acts whose titles look English
-const NOT_EN = words_('lafouine kalash seysey eddydepretto cherrypie gener8ion')
+const NOT_EN = words_('lafouine kalash seysey eddydepretto cherrypie gener8ion l2b lecrime zed loicnottet')
 const NOT_IN = {
-  3: words_('pnk pink sia daftpunk gotye stevelacy justice cleanbandit davidguetta adele rihanna ladygaga brunomars katyperry theweeknd edsheeran taylorswift'),   // pop acts on rock playlists
+  3: words_('pnk pink sia daftpunk gotye stevelacy justice cleanbandit davidguetta adele rihanna ladygaga brunomars katyperry theweeknd edsheeran taylorswift billieeilish calvinharris aliciakeys jamesarthur thechainsmokers loicnottet emmalouise artemas syml santigold lanadelrey'),   // pop acts on rock playlists
+  7: words_('imaginedragons'),
+  14: words_('usher rihanna'),
   22: words_('hugel calvinharris cascada armandvanhelden supermode publicenemy haven campbell monss dnmo cloonee davidguetta'),                                        // not drum & bass
   23: words_('culturebeat'),
   25: words_('jennivartiainen'),
@@ -1529,18 +1531,32 @@ const placeOn = (c, k) => { const l = catCache.get(c) || cGet(c); if (!l) return
 // one song, one decade: a song on two neighbouring decade lists belongs to the one its earliest version falls in
 // (No Scrubs, 1999, was in 2000s hits; Highway to Hell, 1979, in 80s hits). An early date can be trusted, a late one
 // for a 60s-80s song often can't (La Isla Bonita: 1990), so there the song must also rank higher on the later list
-async function wrongDecade(t, tr) {
+async function wrongDecade(t, tr, y) {
   const c = t.c, end = DECADE_END[c], k = canon(t.title) + '|' + ck(t.artist)
-  if (c > 8) { await haveList(c - 1); if (placeOn(c - 1, k) >= 0 && await firstYear(t, tr) < end - 9) return true }
+  if (c > 8) { await haveList(c - 1); if (placeOn(c - 1, k) >= 0 && (c >= 12 ? y : await firstYear(t, tr)) < end - 9) return true }
   if (c < 13) {
     await haveList(c + 1)
     const next = placeOn(c + 1, k)
-    if (next >= 0) { const fy = await firstYear(t, tr); if (fy > end && fy <= end + 11 && (c >= 11 || next < placeOn(c, k))) return true }
+    if (next >= 0) { const fy = c >= 12 ? y : await firstYear(t, tr); if (fy > end && fy <= end + 11 && (c >= 11 || next < placeOn(c, k))) return true }
   }
   return false
 }
 // cult favourites: high on every "best rap" list, unknown to most players, so never Easy or Medium
 const CULT = new Set(['mfdoom', 'madvillain'])
+// Deezer's dates are wrong for these: their true decade (6 = 60s … 9 = 90s, 0 = 2000s, 1 = 2010s), checked by hand in Dec 2026.
+// Acts: every known song of theirs is from that decade, songs below win over acts
+const ACT_DEC = {"6": "The Beatles|Jimi Hendrix|Nancy Sinatra|Ray Charles|Frankie Valli|Sam & Dave|The Lovin' Spoonful|Percy Sledge|Bobby Hebb|Canned Heat|Norman Greenbaum|B. J. Thomas|The Box Tops|Ben E. King|Aretha Franklin|Otis Redding|Elvis Presley|Aaron Neville|Peggy Lee|Zombies|The Zombies|The Ronettes|The Crystals|The Capitols|Mary Hopkin|The Spencer Davis Group|Los Bravos|Jackie Wilson|Bobbie Gentry|Jackie DeShannon|The Sonics|Neil Sedaka|Matt Monro|The Shirelles|Wayne Newton|The Young-Holt Unlimited|Van Morrison|Johnny Cash|The Monkees|The Turtles|The Archies|Dionne Warwick|The Righteous Brothers|The Animals|Booker T. & the M.G.'s|The Beach Boys|Steppenwolf|Shocking Blue|Buffalo Springfield|Chubby Checker|Chuck Berry|The Everly Brothers|Dion|Gary Puckett and the Union Gap", "7": "John Lennon|Paul McCartney|The Knack|Don McLean|Minnie Riperton|Iggy Pop|Isaac Hayes|Wild Cherry|Tavares|Amii Stewart|Bob Seger & The Silver Bullet Band|Sniff 'N' The Tears|Gordon Lightfoot|A Taste of Honey|Linda Ronstadt|Redbone|Stealers Wheel|10cc|Boney M.|Lynyrd Skynyrd|T. Rex|The Rubettes|Village People|Patrick Hernandez|Carl Douglas|Thelma Houston|The Emotions|Anita Ward|Cerrone|Bobby Caldwell|Johnny Nash|Eruption|Tina Charles|Kc & The Sunshine Band|The Trammps|Black Sabbath", "8": "Men at Work|Bronski Beat|Kim Carnes|Survivor|Cutting Crew|Irene Cara|A Flock of Seagulls|Richard Sanderson|Wang Chung|The Outfield|Soft Cell|Kajagoogoo|Culture Club|Spandau Ballet|Bananarama|Boys Town Gang|Indeep|F.R. David|The Cult|Sananda Maitreya|The J. Geils Band|Dan Hartman|Michael Sembello|Kenny Loggins|Opus"}
+const SONG_DEC = {"6": ["Oh Happy Day|The Edwin Hawkins Singers", "The Weight|The Band", "Hush|Deep Purple"], "7": ["Let It Be|The Beatles", "Across The Universe|The Beatles", "The Long And Winding Road|The Beatles", "Give A Little Bit|Supertramp", "The Logical Song|Supertramp", "Goodbye Stranger|Supertramp", "Dreamer|Supertramp", "Breakfast In America|Supertramp", "La Grange|ZZ Top", "If You Leave Me Now|Chicago", "Solsbury Hill|Peter Gabriel", "The Joker|Steve Miller Band", "Fly Like An Eagle|Steve Miller Band", "Good Times|Chic", "Le Freak|Chic", "Walk This Way|Aerosmith", "Dream On|Aerosmith", "One Way Or Another|Blondie", "Heart Of Glass|Blondie", "50 Ways to Leave Your Lover|Paul Simon", "Love Really Hurts Without You|Billy Ocean", "Song Sung Blue|Neil Diamond", "Hotel California|Eagles", "I Was Made For Lovin' You|KISS", "Starman|David Bowie", "\"Heroes\"|David Bowie", "Rebel Rebel|David Bowie", "Psycho Killer|Talking Heads", "Smoke On The Water|Deep Purple", "So Lonely|The Police", "Beast Of Burden|The Rolling Stones", "Touch Too Much|AC/DC", "Highway to Hell|AC/DC", "Sultans Of Swing|Dire Straits", "I Will Survive|Gloria Gaynor", "Stayin Alive|Bee Gees", "More Than A Woman|Bee Gees", "Night Fever|Bee Gees", "How Deep Is Your Love|Bee Gees", "Knockin' On Heaven's Door|Bob Dylan", "I Want You Back|Jackson 5", "Space Oddity|David Bowie", "Always On My Mind|Elvis Presley", "My Way|Elvis Presley", "You Sexy Thing|Hot Chocolate", "Let's Stay Together|Al Green", "Ain't No Sunshine|Bill Withers", "Lovely Day|Bill Withers", "My Sweet Lord|George Harrison", "What Is Life|George Harrison", "Wild World|Yusuf / Cat Stevens", "Father And Son|Yusuf / Cat Stevens", "Play That Funky Music|Wild Cherry", "Wish You Were Here|Pink Floyd", "Superstition|Stevie Wonder", "Boys Don't Cry|The Cure", "Happy Xmas (War Is Over)|John Lennon", "Somebody To Love|Queen", "Baby Come Back|Player"], "8": ["You Give Love A Bad Name|Bon Jovi", "Livin' On A Prayer|Bon Jovi", "Runaway|Bon Jovi", "Wanted Dead Or Alive|Bon Jovi", "Holding Back the Years|Simply Red", "If You Don't Know Me by Now|Simply Red", "White Wedding|Billy Idol", "Flesh For Fantasy|Billy Idol", "Eyes Without A Face|Billy Idol", "Sledgehammer|Peter Gabriel", "Don't Give Up|Peter Gabriel", "In Your Eyes|Peter Gabriel", "Blue Hotel|Chris Isaak", "Wicked Game|Chris Isaak", "I'm Still Standing|Elton John", "Back In Black|AC/DC", "You Shook Me All Night Long|AC/DC", "Hells Bells|AC/DC", "Celebration|Kool & The Gang", "Get Down On It|Kool & The Gang", "Let's Groove|Earth, Wind & Fire", "Sailing|Christopher Cross", "Ride Like the Wind|Christopher Cross", "Arthur's Theme (Best That You Can Do)|Christopher Cross", "Upside Down|Diana Ross", "I'm Coming Out|Diana Ross", "Chain Reaction|Diana Ross", "My Old Piano|Diana Ross", "I Want to Know What Love Is|Foreigner", "Eye In The Sky|The Alan Parsons Project", "Up Where We Belong|Joe Cocker", "Can You Feel It|The Jacksons", "Heartbreaker|Dionne Warwick", "Hard to Say I'm Sorry|Chicago", "Hard to Say I'm Sorry / Get Away|Chicago", "You're the Inspiration|Chicago", "Give It To Me Baby|Rick James", "Hammer to Fall|Queen", "It's A Hard Life|Queen", "I Want to Break Free|Queen", "In The Army Now|Status Quo", "The Longest Time|Billy Joel", "Word Up|Cameo", "She's A Bad Mama Jama (She's Built, She's Stacked)|Carl Carlton", "Guilty (feat. Barry Gibb)|Barbra Streisand", "Stomp!|The Brothers Johnson", "Emotional Rescue|The Rolling Stones", "Start Me Up|The Rolling Stones", "More Bounce to the Ounce|Zapp", "Never Knew Love Like This Before|Stephanie Mills", "Gypsy|Fleetwood Mac", "Everywhere|Fleetwood Mac", "Call Me|Blondie", "Atomic|Blondie", "Love Will Tear Us Apart|Joy Division", "You Make My Dreams (Come True)|Daryl Hall & John Oates", "Red Red Wine|UB40", "Kingston Town|UB40", "With Or Without You|U2", "Smooth Operator|Sade", "Another Day in Paradise|Phil Collins", "Against All Odds (Take a Look at Me Now)|Phil Collins", "The Way You Make Me Feel|Michael Jackson", "Dirty Diana|Michael Jackson", "Beat It|Michael Jackson", "Billie Jean|Michael Jackson", "Thriller|Michael Jackson", "Love Is A Long Road|Tom Petty", "Free Fallin'|Tom Petty", "Black Velvet|Alannah Myles", "Give Me the Night|George Benson", "Here Comes Your Man|Pixies", "Love Shack|The B-52's", "Epic|Faith No More", "It's The End Of The World As We Know It (And I Feel Fine)|R.E.M.", "Push It|Salt-N-Pepa", "Get Down Saturday Night|Oliver Cheatham", "You're My Heart, You're My Soul|Modern Talking", "Maria Magdalena|Sandra", "Never Gonna Give You Up|Rick Astley", "I Wanna Be Adored|The Stone Roses", "Pump Up The Jam|Technotronic", "Dirty Old Town|The Pogues", "Every Breath You Take|The Police", "La Isla Bonita|Madonna", "Like a Prayer|Madonna", "Material Girl|Madonna", "Faith|George Michael", "Self Control|Laura Branigan", "Ride on Time|Black Box", "The Unforgettable Fire|U2", "Gimme All Your Lovin'|ZZ Top"], "9": ["Changes|2Pac", "Ambitionz Az A Ridah|2Pac", "Hit 'Em Up|2Pac", "Do For Love|2Pac", "California Love|2Pac", "Remember the Time|Michael Jackson", "You Are Not Alone|Michael Jackson", "Heal the World|Michael Jackson", "Get A Way|MAXX", "Captain Jack|Captain Jack", "Horny ('98 Radio Edit)|Hot'n'Juicy", "Kernkraft 400 (DJ Gius Mix - Radio Edit)|Zombie Nation", "I'll Be Missing You (feat. Faith Evans & 112)|Diddy", "Shape Of My Heart|Sting", "It's Probably Me|Sting", "Enter Sandman|Metallica", "Nothing Else Matters|Metallica", "Otherside|Red Hot Chili Peppers", "I'll Stand by You|Pretenders", "I Can't Dance|Genesis", "'74-'75|The Connells", "Cryin'|Aerosmith", "Crazy|Aerosmith", "No Ordinary Love|Sade", "Kiss of Life|Sade", "Fear of the Dark|Iron Maiden", "Over My Shoulder|Mike + The Mechanics", "Live And Let Die|Guns N' Roses", "No More Tears|Ozzy Osbourne", "Losing My Religion|R.E.M.", "Killing In The Name|Rage Against the Machine", "Iris|The Goo Goo Dolls", "All That She Wants|Ace of Base", "Wind Of Change|Scorpions", "Enjoy the Silence|Depeche Mode", "Harvest Moon|Neil Young", "Maria|Blondie", "Jump Around|House of Pain", "Ice Ice Baby|Vanilla Ice", "I'm Outta Love|Anastacia", "7 Days|Craig David", "Thong Song|Sisqó", "All Star|Smash Mouth", "The Bad Touch|Bloodhound Gang"], "0": ["Can't Stop|Red Hot Chili Peppers", "The Zephyr Song|Red Hot Chili Peppers", "Last Resort|Papa Roach", "Beautiful Day|U2", "It's My Life|No Doubt", "It's My Life|Bon Jovi", "Like a Stone|Audioslave", "I Am the Highway|Audioslave", "I Miss You|blink-182", "In My Place|Coldplay", "Don't Panic|Coldplay", "Yellow|Coldplay", "Sing For The Moment|Eminem", "The Real Slim Shady|Eminem", "Stan|Eminem", "Sing|Travis", "Side|Travis", "Pure Shores|All Saints", "Blurry|Puddle of Mudd", "Someday|Nickelback", "How You Remind Me|Nickelback", "Photograph|Nickelback", "Savin' Me|Nickelback", "Again|Lenny Kravitz", "So Fresh, So Clean|Outkast", "I Want Your Soul|Armand van Helden", "Breaking the Habit|Linkin Park", "Numb|Linkin Park", "Heaven|DJ Sammy", "Wish You Were Here|Incubus", "When I'm Gone|3 Doors Down", "Gravel Pit (feat. RZA, Method Man, Ghostface Killah, Raekwon & U-God)|Wu-Tang Clan", "Jaded|Aerosmith", "Teenage Dirtbag|Wheatus", "Can't Stop Loving You|Phil Collins", "Rock N Roll Train|AC/DC", "Gasolina|Daddy Yankee", "Get Busy|Sean Paul", "Jenny from the Block (feat. Styles P. & Jadakiss)|Jennifer Lopez", "Whatever You Like|T.I.", "Chop Suey!|System of a Down", "Hung Up|Madonna", "Mr. Brightside|The Killers"], "1": ["Can't Hold Us (feat. Ray Dalton)|Macklemore", "Swimming Pools (Drank)|Kendrick Lamar", "Ni**as in Paris|JAY Z", "Black and Yellow (feat. Juicy J, Snoop Dogg & T-Pain)|Wiz Khalifa", "All of Me|John Legend", "Marry You|Bruno Mars", "Cooler Than Me|Mike Posner", "Club Can't Handle Me (feat. David Guetta)|Flo Rida", "Wild Thoughts (feat. Rihanna & Bryson Tiller)|DJ Khaled", "Loyal (feat. Lil Wayne & Tyga)|Chris Brown", "Only Love Can Hurt Like This|Paloma Faith", "Young, Wild & Free (feat. Bruno Mars)|Snoop Dogg", "Blow|Kesha", "Troublemaker (feat. Flo Rida)|Olly Murs", "All About That Bass|Meghan Trainor", "We R Who We R|Kesha", "Raise Your Glass|P!nk", "Hey Daddy (Daddy's Home)|Usher", "Scream|Usher", "What the Hell|Avril Lavigne", "Runaway|Kanye West", "All Of The Lights|Kanye West"]}
+let decMap = null
+function trueDecade(t) {
+  if (!decMap) {
+    decMap = new Map()
+    for (const [d, a] of Object.entries(ACT_DEC)) for (const x of a.split('|')) decMap.set('|' + ck(x), +d)
+    for (const [d, l] of Object.entries(SONG_DEC)) for (const x of l) { const i = x.lastIndexOf('|'); decMap.set(canon(x.slice(0, i)) + '|' + ck(x.slice(i + 1)), +d) }
+  }
+  const a = ck(t.artist), d = decMap.get(canon(t.title) + '|' + a) ?? decMap.get('|' + a)
+  return d === undefined ? 0 : d < 2 ? 12 + d : d + 2        // as a category number, 8-13
+}
 const hitsOf = new Map()
 async function manyHits(id, title) {
   if (!hitsOf.has(id)) hitsOf.set(id, Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=10')]))
@@ -1551,10 +1567,13 @@ async function manyHits(id, title) {
 }
 async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
+  const known = DECADE_END[t.c] ? trueDecade(t) : 0
+  if (o.max && o.max < 2015 && !DECADE_END[t.c] && trueDecade(t) === 13) return 'year'
+  if (known && known !== t.c) return 'year'
   // the ISRC holds the year the recording was first registered ("USUM70112345" → 2001), which a re-release keeps
   const ry = +(tr.release_date || '').slice(0, 4) || 0, iy = /^[A-Z]{2}[A-Z0-9]{3}(\d{2})/.test(tr.isrc || '') ? +RegExp.$1 : -1
   const y = Math.min(ry || 9999, iy < 0 ? 9999 : iy > 40 ? 1900 + iy : 2000 + iy) % 9999 || ry
-  if (o.min) {
+  if (o.min && !known) {
     if (y && y < o.min) return 'year'
     // remasters carry the reissue year (Nirvana 2011), so "modern" categories need an original release
     if (o.min >= 2000 && REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
@@ -1566,7 +1585,7 @@ async function checkSong(t, tr, d = curDiff) {
   }
   // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
   // aren't checked this way: their songs carry reissue dates and late ISRCs (the ISRC system started in 1986)
-  if (o.max && y > o.max && await firstYear(t, tr) > o.max) return 'year'
+  if (o.max && !known && y > o.max && await firstYear(t, tr) > o.max) return 'year'
   // 60s-90s: a late date alone proves nothing (Beat It shows 1999), so it counts only when the song is also on a newer
   // decade's list and the date fits there: Mr. Brightside (2004) on 2010s lists left 80s hits, Beat It (1999) stays.
   // The next decade's list is checked only for 90s hits: dates from the 90s on hold (Toxic, 2003), while songs around
@@ -1580,8 +1599,8 @@ async function checkSong(t, tr, d = curDiff) {
     if (fy >= 2003 && tr.artist && tr.artist.id && await firstAlbum(tr.artist.id) > 2000) return 'year'
     for (const c of [29, 30]) { if (!catCache.has(c) && !cGet(c)) await loadList(c); if (fy >= 2003 && decadeKeys(c).has(k)) return 'year' }
   }
-  if (DECADE_END[t.c] && await wrongDecade(t, tr)) return 'year'
-  if (DECADE_END[t.c] && !o.max && y >= DECADE_END[t.c] + 3) {
+  if (DECADE_END[t.c] && !known && await wrongDecade(t, tr, y)) return 'year'
+  if (DECADE_END[t.c] && !known && !o.max && y >= DECADE_END[t.c] + 3) {
     const k = canon(t.title) + '|' + ck(t.artist)
     for (let c = t.c + 1; c <= 13; c++) {
       const need = Math.max(DECADE_END[t.c] + 3, DECADE_END[c] - 19)
