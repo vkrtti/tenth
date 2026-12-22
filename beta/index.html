@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261222110000'
+const BUILD = '20261222235500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -669,7 +669,7 @@ const clean = (arr, score, cat) => {
   return out
 }
 // song lists are cached in this browser for 3 days (preview links are fetched fresh per round)
-const CKEY = 'tenth-c18-', CAGE = 3 * 864e5
+const CKEY = 'tenth-c19-', CAGE = 3 * 864e5
 // saved lists from older versions just take space
 try { Object.keys(localStorage).filter(k => /^tenth-c\d+-/.test(k) && !k.startsWith(CKEY)).forEach(k => localStorage.removeItem(k)) } catch {}
 const cKey = i => CKEY + i + (CATS[i] && CATS[i][3] !== 'fi' ? 'm3' : '') + (OPT(i).v ? 'v' + OPT(i).v : '')
@@ -713,14 +713,14 @@ const CATS = [
  ['2000s hits', ['2000s hits','00s pop','2000s party','noughties','best of 2000s','2000s classics','2000s music','00s hits'], 0, 0, { min: 1999, max: 2011, must: /2000|00s|noughties|naughties|aughts/i }],
  ['2010s hits', ['2010s hits','10s pop','2010s party','best of 2010s','2010s classics','2010s music','10s hits','2010s throwback'], 0, 0, { min: 2009, max: 2021, must: /201|10s/i }],
  // 14-16 pop & hip-hop
- ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { must: /hip.?hop|rap/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
+ ['Hip-hop classics', ['90s hip hop','2000s hip hop','old school hip hop','hip hop classics','golden age hip hop','80s hip hop'], 0, 0, { max: 2010, must: /hip.?hop|rap/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
  ['Pop divas', ['pop divas','female pop hits','girl power','divas','queens of pop','women of pop','female artists hits','pop queens'], 0, 0, { must: /diva|female|girl|women|woman|queen|ladies/i }],
  ['Boy bands & girl groups', ['boy bands','boyband hits','girl groups','90s boy bands','2000s boy bands','girl group hits','best boy bands','girl groups 2000s'], 0, 0, { must: /boy|girl|band|group/i, artists: BAND_LIST, top: 10, only: true, v: 1 }],
  // 17-22 electronic
  ['EDM & festival', ['edm hits','festival anthems','edm classics','big room','edm 2010s','tomorrowland anthems','edm party','festival hits'], 0, 0, { must: /edm|festival|big room|tomorrowland|dance|electro|club|rave/i }],
- ['House classics', ['house classics','house music hits','90s house','deep house hits','classic house anthems','house anthems'], 0, 0, { must: /house/i }],
+ ['House classics', ['house classics','house music hits','90s house','deep house hits','classic house anthems','house anthems'], 0, 0, { max: 2013, must: /house/i }],
  ['House trending', ['house music 2026','tech house 2026','house hits 2025','tech house hits','house trending','afro house 2025'], 0, 0, { min: 2022, artists: HOUSE_NOW , must: /house/i }],
- ['Trance classics', ['trance classics','trance anthems','uplifting trance','vocal trance','90s trance','2000s trance'], 0, 0, { must: /trance/i }],
+ ['Trance classics', ['trance classics','trance anthems','uplifting trance','vocal trance','90s trance','2000s trance'], 0, 0, { max: 2013, must: /trance/i }],
  ['Trance trending', ['trance 2026','new trance','trance hits 2025','uplifting trance 2025','psytrance 2025','trance top 100'], 0, 0, { min: 2021, artists: TRANCE_NOW , must: /trance/i }],
  ['Drum & bass', ['drum and bass','drum & bass anthems','liquid dnb','dnb classics','drum and bass 2025','dnb hits'], 0, 0, { must: /drum|dnb|d&b|d ?n ?b|bass|jungle|liquid/i }],
  // 23-31 Finnish
@@ -842,8 +842,30 @@ const FOREIGN_ARTISTS = new Set(['rammstein','eisbrecher','oomph','unheilig','di
 let diag = {}
 // the newer decades' lists feed the 60s-90s year check: load them quietly once an older decade is in use
 // one load per list at a time: the year check below may wait for a list the background load already started
+// songs that sit on a category's playlists but don't belong there, taken out when its list is built
+const words_ = x => new Set(x.split(' '))
+// French acts whose titles look English
+const NOT_EN = words_('lafouine kalash seysey eddydepretto cherrypie gener8ion')
+const NOT_IN = {
+  3: words_('pnk pink sia daftpunk gotye stevelacy justice cleanbandit davidguetta adele rihanna ladygaga brunomars katyperry theweeknd edsheeran taylorswift'),   // pop acts on rock playlists
+  22: words_('hugel calvinharris cascada armandvanhelden supermode publicenemy haven campbell monss dnmo cloonee davidguetta'),                                        // not drum & bass
+  23: words_('culturebeat'),
+  25: words_('jennivartiainen'),
+  27: words_('him poetsofthefall eppunormaali popeda dingo zencafe egotrippi ultrabra pariisinkevat apulanta cmx klamydia therasmus nightwish happoradio haloohelsinki tehosekoitin'),   // rock, not iskelmä
+  31: words_('poetsofthefall him'),
+  35: words_('linkinpark'),
+  40: words_('britneyspears katseye rose justinbieber')
+}
+const NOT_SONG = { 34: words_('smellsliketeenspirit beatit babyonemoretime hotelcalifornia') }
+// in December the Christmas songs climb into every list; they stay in their own category, the decades and All-time hits
+const XMAS = /christmas|x-?mas|santa\b|jingle|mistletoe|let it snow|snowman|feliz navidad|sleigh|silent night|winter wonderland|\bnoel\b|\bjoulu/i
+const strayIn = (i, title, artist) => {
+  const a = ck(artist || ''), t = title || ''
+  return !!((NOT_IN[i] && NOT_IN[i].has(a)) || (CATS[i][3] !== 'fi' && NOT_EN.has(a)) || (NOT_SONG[i] && NOT_SONG[i].has(canon(t))) ||
+    (i !== 33 && !(i === 0 || (i >= 8 && i <= 13)) && XMAS.test(t) && !/silent night, bodom/i.test(t)))
+}
 const listP = new Map(), loadList = d => { if (!listP.has(d)) listP.set(d, catTracks(d, () => {}).catch(() => [])); return listP.get(d) }
-const warmNewer = i => { if (i >= 8 && i <= 11) setTimeout(async () => { for (let d = i + 1; d <= 13; d++) if (!catCache.has(d) && !cGet(d)) await loadList(d) }, 0) }
+const warmNewer = i => { if (i >= 8 && i <= 13) setTimeout(async () => { for (const d of [i - 1, i + 1, i + 2, i + 3, i + 4, i + 5].filter(d => d >= 8 && d <= 13)) if (!catCache.has(d) && !cGet(d)) await loadList(d) }, 0) }
 async function catTracks(i, say) {
   if (catCache.has(i)) return catCache.get(i)
   const hit = cGet(i)
@@ -885,6 +907,7 @@ async function catTracks(i, say) {
   // only the listed artists (main artist of the song)
   if (OPT(i).only) raw = raw.filter(t => onlyOk(i, t.artist && t.artist.name))
   if (chart) { try { raw = raw.concat((await dz('chart/0/tracks?limit=100')).data || []) } catch (e) { diag.err = diag.err || e.message } }
+  raw = raw.filter(t => !strayIn(i, t.title_short || t.title, t.artist && t.artist.name))
   // songs found on many playlists are the recognizable ones: rank them first
   const hits = new Map()
   for (const t of raw) hits.set(key(t), (hits.get(key(t)) || 0) + 1)
@@ -1499,6 +1522,33 @@ async function firstYear(t, tr) {
   })().catch(() => yearOf(tr)))
   return firstYears.get(k)
 }
+// wait for a list, but never hold a round up for more than 12 seconds
+const haveList = c => catCache.has(c) || cGet(c) ? Promise.resolve() : Promise.race([loadList(c), new Promise(r => setTimeout(r, 12000))])
+// a song's place on a list as a share of it (0 = top), or -1
+const placeOn = (c, k) => { const l = catCache.get(c) || cGet(c); if (!l) return -1; const i = l.findIndex(x => canon(x.title) + '|' + ck(x.artist) === k); return i < 0 ? -1 : i / l.length }
+// one song, one decade: a song on two neighbouring decade lists belongs to the one its earliest version falls in
+// (No Scrubs, 1999, was in 2000s hits; Highway to Hell, 1979, in 80s hits). An early date can be trusted, a late one
+// for a 60s-80s song often can't (La Isla Bonita: 1990), so there the song must also rank higher on the later list
+async function wrongDecade(t, tr) {
+  const c = t.c, end = DECADE_END[c], k = canon(t.title) + '|' + ck(t.artist)
+  if (c > 8) { await haveList(c - 1); if (placeOn(c - 1, k) >= 0 && await firstYear(t, tr) < end - 9) return true }
+  if (c < 13) {
+    await haveList(c + 1)
+    const next = placeOn(c + 1, k)
+    if (next >= 0) { const fy = await firstYear(t, tr); if (fy > end && fy <= end + 11 && (c >= 11 || next < placeOn(c, k))) return true }
+  }
+  return false
+}
+// cult favourites: high on every "best rap" list, unknown to most players, so never Easy or Medium
+const CULT = new Set(['mfdoom', 'madvillain'])
+const hitsOf = new Map()
+async function manyHits(id, title) {
+  if (!hitsOf.has(id)) hitsOf.set(id, Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=10')]))
+  const [a, r] = await hitsOf.get(id), best = new Map()
+  for (const x of (r && r.data) || []) { const k = canon(x.title_short || x.title); if (k !== canon(title)) best.set(k, Math.max(best.get(k) || 0, x.rank || 0)) }
+  const third = [...best.values()].sort((p, q) => q - p)[2] || 0
+  return third >= 7e5 || (third >= 5e5 && ((a && a.nb_fan) || 0) >= 1e6)
+}
 async function checkSong(t, tr, d = curDiff) {
   const o = t.c != null ? OPT(t.c) : {}, al = tr.album || {}
   // the ISRC holds the year the recording was first registered ("USUM70112345" → 2001), which a re-release keeps
@@ -1516,7 +1566,7 @@ async function checkSong(t, tr, d = curDiff) {
   }
   // 2000s and 2010s: a song first released after the decade is out (Clean Bandit 2016 in 2000s hits). Older decades
   // aren't checked this way: their songs carry reissue dates and late ISRCs (the ISRC system started in 1986)
-  if (o.max && y > o.max && !REISSUE.test((tr.title || '') + ' ' + (al.title || ''))) return 'year'
+  if (o.max && y > o.max && await firstYear(t, tr) > o.max) return 'year'
   // 60s-90s: a late date alone proves nothing (Beat It shows 1999), so it counts only when the song is also on a newer
   // decade's list and the date fits there: Mr. Brightside (2004) on 2010s lists left 80s hits, Beat It (1999) stays.
   // The next decade's list is checked only for 90s hits: dates from the 90s on hold (Toxic, 2003), while songs around
@@ -1530,6 +1580,7 @@ async function checkSong(t, tr, d = curDiff) {
     if (fy >= 2003 && tr.artist && tr.artist.id && await firstAlbum(tr.artist.id) > 2000) return 'year'
     for (const c of [29, 30]) { if (!catCache.has(c) && !cGet(c)) await loadList(c); if (fy >= 2003 && decadeKeys(c).has(k)) return 'year' }
   }
+  if (DECADE_END[t.c] && await wrongDecade(t, tr)) return 'year'
   if (DECADE_END[t.c] && !o.max && y >= DECADE_END[t.c] + 3) {
     const k = canon(t.title) + '|' + ck(t.artist)
     for (let c = t.c + 1; c <= 13; c++) {
@@ -1556,7 +1607,7 @@ async function checkSong(t, tr, d = curDiff) {
     }
     if (fiShare < .3) return 'lang'
   }
-  if (CATS[t.c] && CATS[t.c][3] !== 'fi' && !LANG_OK.has(norm(t.artist)) && tr.artist && tr.artist.id && !enClear(t.title) && !FAMOUS.some(f => ck(t.title).includes(f))) {
+  if (CATS[t.c] && CATS[t.c][3] !== 'fi' && !LANG_OK.has(norm(t.artist)) && tr.artist && tr.artist.id && (!enClear(t.title) || [5, 7, 14].includes(t.c)) && !FAMOUS.some(f => ck(t.title).includes(f))) {
     let bad = artistLang.get(tr.artist.id)
     if (bad === undefined) {
       const r = await dz('artist/' + tr.artist.id + '/top?limit=12'), l = ((r && r.data) || []).map(x => ({ title: x.title_short || x.title, artist: (x.artist && x.artist.name) || t.artist }))
@@ -1567,6 +1618,14 @@ async function checkSong(t, tr, d = curDiff) {
     if (bad) return 'lang'
   }
   if (OPT(t.c).only && !onlyOk(t.c, t.artist)) return 'genre'
+  const an = ck(t.artist)
+  // one-hit wonders: the playlists carry Ed Sheeran and Rihanna. An artist whose other songs are big too is out
+  if (t.c === 32 && an !== 'carlyraejepsen' && tr.artist && tr.artist.id && await manyHits(tr.artist.id, t.title)) return 'genre'
+  if (d === 'easy' || d === 'medium') {
+    if (CULT.has(an)) return 'fame'
+    // new-music playlists push acts few people know yet: Easy and Medium need an artist with 60,000 fans on Deezer
+    if ([1, 6, 7].includes(t.c) && tr.artist && tr.artist.id) { const a = await dz('artist/' + tr.artist.id); if (a && a.nb_fan < 60000) return 'fame' }
+  }
   if (GENRES[t.c] && al.id) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
