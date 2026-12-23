@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261223023000'
+const BUILD = '20261223034500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -694,6 +694,8 @@ const ROCK_NOW = ['Sleep Token','Bring Me The Horizon','Bad Omens','Ghost','Spir
 const METAL_ALL = ['Metallica','Iron Maiden','Black Sabbath','Ozzy Osbourne','Judas Priest','Motörhead','Dio','Rainbow','Saxon','Accept','Scorpions','Manowar','Diamond Head','Venom','Mercyful Fate','King Diamond','Celtic Frost','Doro','W.A.S.P.','Mötley Crüe','Twisted Sister','Skid Row','Quiet Riot','Ratt','Dokken','Megadeth','Slayer','Anthrax','Testament','Exodus','Overkill','Kreator','Sodom','Destruction','Death Angel','Annihilator','Nuclear Assault','Pantera','Sepultura','Soulfly','Machine Head','Lamb of God','DevilDriver','Fear Factory','Ministry','Danzig','Type O Negative','Alice in Chains','Faith No More','TOOL','Slipknot','Korn','KoЯn','System of a Down','Deftones','Linkin Park','Limp Bizkit','Rage Against the Machine','Papa Roach','P.O.D.','P.O.D','Static-X','Mudvayne','Coal Chamber','Sevendust','Disturbed','Godsmack','Drowning Pool','Rob Zombie','White Zombie','Marilyn Manson','Body Count','Evanescence','Five Finger Death Punch','Avenged Sevenfold','Bullet for My Valentine','Trivium','Killswitch Engage','As I Lay Dying','All That Remains','August Burns Red','Hatebreed','Mastodon','Gojira','Ghost','Volbeat','Avatar','In This Moment','Sleep Token','Spiritbox','Jinjer','Bring Me the Horizon','Architects','Parkway Drive','While She Sleeps','Lorna Shore','Knocked Loose','Whitechapel','Thy Art Is Murder','Suicide Silence','Motionless In White','Ice Nine Kills','Falling In Reverse','Bad Omens','I Prevail','Beartooth','Asking Alexandria','Of Mice & Men','Atreyu','Black Veil Brides','Wage War','Polaris','Electric Callboy','BABYMETAL','Amaranthe','Rammstein','Nightwish','Within Temptation','Epica','Lacuna Coil','Delain','Kamelot','Avantasia','Helloween','Blind Guardian','Gamma Ray','Edguy','Rhapsody of Fire','HammerFall','DragonForce','Stratovarius','Sonata Arctica','Sabaton','Powerwolf','Gloryhammer','Alestorm','Eluveitie','Ensiferum','Korpiklaani','Turisas','Wintersun','Wind Rose','The HU','Battle Beast','Beast in Black','Children of Bodom','Amorphis','Insomnium','Apocalyptica','Lordi','HIM','Swallow the Sun','Norther','In Flames','Dark Tranquillity','At the Gates','Soilwork','Arch Enemy','Amon Amarth','Opeth','Meshuggah','Katatonia','Paradise Lost','Bathory','Dimmu Borgir','Mayhem','Darkthrone','Behemoth','Cradle of Filth','Carcass','Cannibal Corpse','Obituary','Morbid Angel','Napalm Death','Iced Earth','Queensrÿche','Dream Theater','Symphony X','Savatage','Hypocrisy','Equilibrium','Moonspell','Rotting Christ','LANDMVRKS','Rise Of The Northstar','Northlane','Fit For A King','Chelsea Grin','Heaven Shall Burn','Caliban','Sylosis','Kerry King','Malevolence']
 // Boy bands & girl groups: only these groups (its playlists also carry Britney Spears and Christina Aguilera)
 const BAND_LIST = ['Backstreet Boys','*NSYNC','NSYNC','Take That','Westlife','Boyzone','New Kids On The Block','One Direction','Jonas Brothers','5 Seconds of Summer','The Wanted','Big Time Rush','Hanson','98 Degrees','Boyz II Men','New Edition','Bell Biv DeVoe','Blue','5ive','Five','A1','East 17','Busted','McFly','O-Town','LFO','B2K','Menudo','The Jackson 5','Jackson 5','The Jacksons','The Osmonds','Bay City Rollers','The Monkees','Bros','Color Me Badd','All-4-One','Another Level','911','JLS','Union J','Why Don\'t We','CNCO','PrettyMuch','Dream Street','Il Divo','BTS','Stray Kids','SEVENTEEN','EXO','BIGBANG','ENHYPEN','TOMORROW X TOGETHER','NCT 127','ATEEZ','SHINee','Spice Girls','Destiny\'s Child','TLC','Little Mix','Fifth Harmony','The Pussycat Dolls','Sugababes','Girls Aloud','All Saints','En Vogue','Salt-N-Pepa','SWV','Xscape','Atomic Kitten','B*Witched','Bananarama','The Bangles','The Go-Go\'s','The Supremes','Diana Ross & The Supremes','The Ronettes','The Shirelles','The Shangri-Las','Martha Reeves & The Vandellas','The Marvelettes','The Chiffons','The Crystals','The Pointer Sisters','Sister Sledge','Wilson Phillips','Eternal','Mis-Teeq','3LW','Danity Kane','Cleopatra','The Saturdays','Honeyz','t.A.T.u.','The Andrews Sisters','The Emotions','Labelle','The Three Degrees','BLACKPINK','TWICE','NewJeans','KATSEYE','LE SSERAFIM','aespa','ITZY','Red Velvet','(G)I-DLE','Girls\' Generation','HUNTR/X','Pussycat Dolls','S Club 7','Steps','Vengaboys']
+// big rap hits of the 2010s and 2020s that the "classics" playlists miss: always in All-time rap, [extra playlist votes, songs]
+const RAP_SURE = [[7, "Old Town Road|Lil Nas X;Sunflower|Post Malone;rockstar|Post Malone;Congratulations|Post Malone;Circles|Post Malone;Better Now|Post Malone;Lucid Dreams|Juice Wrld;HUMBLE.|Kendrick Lamar;Not Like Us|Kendrick Lamar;SICKO MODE|Travis Scott;In My Feelings|Drake;Hotline Bling|Drake;The Box|Roddy Ricch;INDUSTRY BABY|Lil Nas X;MONTERO|Lil Nas X;Rap God|Eminem;Black Beatles|Rae Sremmurd;Thrift Shop|Macklemore & Ryan Lewis;See You Again|Wiz Khalifa;Astronaut In The Ocean|Masked Wolf;Bad and Boujee|Migos;XO Tour Llif3|Lil Uzi Vert;I Like It|Cardi B;WAP|Cardi B;SAD!|XXXTentacion;Godzilla|Eminem;Super Bass|Nicki Minaj;Paint The Town Red|Doja Cat;Say So|Doja Cat;Black and Yellow|Wiz Khalifa;Not Afraid|Eminem"], [4, "Gucci Gang|Lil Pump;Psycho|Post Malone;Wow.|Post Malone;First Class|Jack Harlow;Laugh Now Cry Later|Drake;Dior|Pop Smoke;Just Wanna Rock|Lil Uzi Vert;Started From the Bottom|Drake;Nice For What|Drake;Trap Queen|Fetty Wap;Savage|Megan Thee Stallion;Antidote|Travis Scott;Look At Me!|XXXTentacion;Bodak Yellow|Cardi B;Truth Hurts|Lizzo;DNA.|Kendrick Lamar;Mo Bamba|Sheck Wes;Panda|Desiigner;Life Is Good|Future;Like That|Future;Rich Flex|Drake;Jimmy Cooks|Drake;Swimming Pools (Drank)|Kendrick Lamar;All Me|Drake;Young, Wild & Free|Snoop Dogg;Alright|Kendrick Lamar"]]
 const CATS = [
  // 0-5 big mixes: 8 searches each, so ~30 playlists feed one category
  ['All-time hits', ['greatest hits of all time','best songs of all time','all time hits','top 500 songs','classics everyone knows','biggest hits ever','most streamed songs','timeless hits']],
@@ -701,7 +703,7 @@ const CATS = [
  ['All-time rock', ['greatest rock songs','rock classics','best rock songs of all time','rock anthems','classic rock hits','90s rock','2000s rock hits','rock hits'], 0, 0, { must: /rock/i }],
  ['Modern rock & metal', ['modern rock','modern metal','rock hits 2020s','new rock','metalcore hits','alternative rock 2020s','rock 2025','modern rock hits'], 0, 0, { min: 2010, artists: ROCK_NOW, must: /rock|metal|core|alt|emo|punk/i }],
  ['All-time metal', ['metal classics','heavy metal classics','best metal songs of all time','metal anthems','thrash metal classics','metal hits','nu metal classics','power metal classics'], 0, 0, { must: /metal|thrash/i, artists: METAL_ALL, top: 10, only: true, v: 3 }],
- ['All-time rap', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rap hits','90s hip hop','2000s hip hop','rap anthems','best hip hop of all time'], 0, 0, { must: /rap|hip.?hop/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
+ ['All-time rap', ['greatest hip hop songs','best rap songs of all time','hip hop classics','rap hits','90s hip hop','2000s hip hop','rap anthems','best hip hop of all time','2010s hip hop','2020s hip hop'], 0, 0, { sure: RAP_SURE, must: /rap|hip.?hop/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i, v: 2 }],
  // 6-7 today
  ['Today\'s hits', ['todays hits','top hits 2026','hits 2026','global top 50','viral hits','hits 2025','new music friday','pop hits 2026'], 1, 0, { min: 2020, must: /hit|top|viral|new|202|chart|pop|today/i }],
  ['Today\'s rap', ['rap caviar','uk rap hits','uk drill','us rap hits','hip hop usa','billboard rap','rap hits 2025','new rap usa'], 0, 0, { min: 2020, artists: RAP_NOW, must: /rap|hip.?hop|drill|trap|grime/i, not: /r&b|rnb|r ?n ?b|soul|slow jam/i }],
@@ -915,6 +917,16 @@ async function catTracks(i, say) {
   // songs found on many playlists are the recognizable ones: rank them first
   const hits = new Map()
   for (const t of raw) hits.set(key(t), (hits.get(key(t)) || 0) + 1)
+  // songs that must be in: found by name, with extra votes on top of the playlists'
+  if (OPT(i).sure) {
+    const all = OPT(i).sure.flatMap(([v, l]) => l.split(';').map(x => [v, ...x.split('|')]))
+    const got = await limit(all.map(([v, ti, ar]) => async () => {
+      const r = await dz('search?q=' + encodeURIComponent('artist:"' + ar + '" track:"' + ti + '"') + '&limit=5')
+      const t = ((r && r.data) || []).filter(x => x.artist && same(x.artist.name, ar) && canon(x.title_short || x.title).startsWith(canon(ti))).sort((a, b) => (b.rank || 0) - (a.rank || 0))[0]
+      return t && [v, t]
+    }), 6)
+    for (const g of got) if (g) { raw.push(g[1]); hits.set(key(g[1]), (hits.get(key(g[1])) || 0) + g[0]) }
+  }
   const score = t => (hits.get(key(t)) || 1) * 1e6 + (t.rank || 0)
   let out = clean(raw.sort((a, b) => score(b) - score(a)), score, i)
   // soundtrack categories keep songs whose movie, game or anime is known (drops stray chart songs too)
@@ -1561,6 +1573,12 @@ function trueDecade(t) {
 }
 // real house and trance classics whose albums carry another genre tag
 const CLASSIC_DANCE = new Set('robins faithless crystalwaters everythingbutthegirl labouche deeelite rogersanchez alisonlimerick safriduo dannytenaglia blackbox sylver olive antiloop fragma'.split(' '))
+const sureSets = new Map()
+const isSure = (l, t) => {
+  if (!sureSets.has(l)) sureSets.set(l, l.flatMap(([, x]) => x.split(';').map(y => { const [ti, ar] = y.split('|'); return [canon(ti), ck(ar)] })))
+  const k = canon(t.title), a = ck(t.artist)
+  return sureSets.get(l).some(([ti, ar]) => ar === a && k.startsWith(ti))
+}
 const hitsOf = new Map()
 async function manyHits(id, title) {
   if (!hitsOf.has(id)) hitsOf.set(id, Promise.all([dz('artist/' + id), dz('artist/' + id + '/top?limit=10')]))
@@ -1649,7 +1667,7 @@ async function checkSong(t, tr, d = curDiff) {
     // new-music playlists push acts few people know yet: Easy and Medium need an artist with 60,000 fans on Deezer
     if ([1, 6, 7].includes(t.c) && tr.artist && tr.artist.id) { const a = await dz('artist/' + tr.artist.id); if (a && a.nb_fan < 60000) return 'fame' }
   }
-  if (GENRES[t.c] && al.id && !((t.c === 18 || t.c === 20) && CLASSIC_DANCE.has(an))) {
+  if (GENRES[t.c] && al.id && !(o.sure && isSure(o.sure, t)) && !((t.c === 18 || t.c === 20) && CLASSIC_DANCE.has(an))) {
     const a = await dz('album/' + al.id), g = ((a && a.genres && a.genres.data) || []).map(x => x.id)
     if (g.length ? !g.some(x => GENRES[t.c].includes(x)) : o.artists && !o.artists.some(a => same(a, t.artist))) return 'genre'
   }
