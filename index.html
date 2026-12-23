@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261223045000'
+const BUILD = '20261223051500'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -731,7 +731,7 @@ const CATS = [
  ['Drum & bass', ['drum and bass','drum & bass anthems','liquid dnb','dnb classics','drum and bass 2025','dnb hits'], 0, 0, { must: /drum|dnb|d&b|d ?n ?b|bass|jungle|liquid/i }],
  // 23-31 Finnish
  ['Finnish all-time hits', ['suomi hitit','suomipop','suomen hitit','suomi klassikot','kaikkien aikojen suomihitit','suomi ikivihreät'], 0, 'fi'],
- ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi', { must: /rap|räp|hip.?hop/i, artists: Object.keys(FI_RAP_CAPS), top: 40, own: true, caps: FI_RAP_CAPS, hits: FI_RAP_HITS, size: 270, v: 2 }],
+ ['Finnish rap', ['suomirap','suomi rap hitit','suomiräp','suomirap klassikot','suomirap 2000-luku','kotimainen rap'], 0, 'fi', { must: /rap|räp|hip.?hop/i, artists: Object.keys(FI_RAP_CAPS), top: 40, own: true, caps: FI_RAP_CAPS, hits: FI_RAP_HITS, size: 270, v: 3 }],
  ['Finnish rock', ['suomirock','suomirock klassikot','suomi rock hitit','suomirock 90-luku','kotimainen rock'], 0, 'fi', { must: /rock/i }],
  ['Finnish metal', ['finnish metal','suomi metal','suomimetalli','finnish metal classics','suomi metalli hitit'], 0, 'fi', { must: /metal|metalli/i }],
  ['Finnish iskelmä', ['iskelmä','iskelmä klassikot','suomi iskelmä','iskelmä hitit','tanssilava iskelmät'], 0, 'fi', { must: /iskelm|tanssi|lava|humppa/i }],
@@ -868,7 +868,7 @@ const NOT_SONG = {
   28: new Set(['Puistossa', 'Rakkaus On Lumivalkoinen', 'Mä putoan', 'Maailma On Sun', 'Nyt on jatkot', 'Ei kenenkään maa', 'Mies jonka ympäriltä tuolit viedään', 'Kaksi lensi yli käenpesän', 'Lumi teki enkelin eteiseen', 'Främling', 'Niin Minä Sinulle Kuulun'].map(x => canon(x))),   // 1970s, 2000s or Swedish
   34: words_('smellsliketeenspirit beatit babyonemoretime hotelcalifornia') }
 // in December the Christmas songs climb into every list; they stay in their own category, the decades and All-time hits
-const XMAS = /christmas|x-?mas|santa\b|jingle|mistletoe|let it snow|snowman|feliz navidad|sleigh|silent night|winter wonderland|\bnoel\b|\bjoulu/i
+const XMAS = /christmas|x-?mas|santa\b|jingle|mistletoe|let it snow|snowman|feliz navidad|sleigh|silent night|winter wonderland|\bnoel\b|\bjoulu|\bpukille/i
 const strayIn = (i, title, artist) => {
   const a = ck(artist || ''), t = title || ''
   return !!((NOT_IN[i] && NOT_IN[i].has(a)) || (CATS[i][3] !== 'fi' && NOT_EN.has(a)) || (NOT_SONG[i] && NOT_SONG[i].has(canon(t))) ||
@@ -1159,7 +1159,7 @@ async function start(cfg, btn) {
     let all = []
     const tiered = cfg.mode !== 'cats'
     catLists = []; catBag = []; lastPc = null
-    for (const [k, i] of (tiered ? [] : cfg.cats).entries()) { const l = await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))); if (l.length) catLists.push({ c: i, l: l.slice().sort((x, y) => fame(y) - fame(x)) }); all = all.concat(l) }
+    for (const [k, i] of (tiered ? [] : cfg.cats).entries()) { const l = await catTracks(i, m => say(m + (cfg.cats.length > 1 ? ' (' + (k + 1) + ' of ' + cfg.cats.length + ')' : ''))); if (l.length) catLists.push({ c: i, l: OPT(i).caps ? l.slice() : l.slice().sort((x, y) => fame(y) - fame(x)) }); all = all.concat(l) }
     // merge, de-duplicate, most recognizable first
     const seen = new Set()
     pool = all.sort((x, y) => fame(y) - fame(x)).filter(t => { const k = norm(t.title) + '|' + norm(t.artist); return seen.has(k) ? false : seen.add(k) }).slice(0, cfg.top || 1e9)
