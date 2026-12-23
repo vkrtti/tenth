@@ -88,5 +88,45 @@
     state.report = { date: hki(), todayIdx, window: [from, to], dailyChecked: slots.length, dead: dead.length, replaced: state.changes.filter(x => x.new).length, notReplaced: state.changes.filter(x => !x.new).length, cats }
     state.stage = 'done'; state.done = true
   }
-  T.weekly = { state, start: () => { if (state.stage === 'idle') run().catch(e => { state.err.push(String(e)); state.done = true }); return 'started' } }
+  // 4. wrong-category check: a fifth of the categories each week, so each is read every 5 weeks. It lists the songs a
+  // player can really get (they passed the game's own checks) with what Deezer knows, for a person or Claude to judge.
+  // T.weekly.cats()  or  T.weekly.cats([10, 24])  then poll T.weekly.cstate; T.weekly.table(c) gives one category as text
+  const cstate = { stage: 'idle', done: false, progress: '', err: [], group: [], res: {} }
+  const wk = () => Math.floor((dayNum(hki()) + 3) / 7)      // changes on Mondays
+  const groupOf = w => T.CATS.map((x, c) => c).filter(c => T.CATS[c] && !T.OPT(c).soon).filter((c, i) => i % 5 === w % 5)
+  async function cats(ids) {
+    cstate.group = ids || groupOf(wk()); cstate.stage = 'running'
+    for (const c of cstate.group) {
+      const R = cstate.res[c] = { name: T.CATS[c][0], songs: 0, rows: [], out: 0, artists: [] }
+      try {
+        const l = T.OPT(c).caps ? await T.catTracks(c, () => {}) : (await T.catTracks(c, () => {})).slice(), n = R.songs = l.length
+        const per = {}; l.forEach(t => per[t.artist] = (per[t.artist] || 0) + 1)
+        R.artists = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 10)
+        const lv = i => LV.find(x => i / n < T.DIFFS[x].fband[1])
+        // every Easy and Medium song, and a spread of about 90 from the harder levels
+        const em = [], rest = []; l.forEach((t, i) => { const L = lv(i); if (L) (LV.indexOf(L) < 2 ? em : rest).push([i, t, L]) })
+        const step = Math.max(1, rest.length / 90), shift = Math.random() * step, pick = em.slice(0, 160)
+        for (let k = shift; k < rest.length; k += step) pick.push(rest[Math.floor(k)])
+        let i = 0
+        await Promise.all([1, 2, 3, 4, 5].map(async () => {
+          while (i < pick.length) {
+            const [pos, t, L] = pick[i++]
+            cstate.progress = R.name + ' ' + i + '/' + pick.length + ' (' + (cstate.group.indexOf(c) + 1) + ' of ' + cstate.group.length + ')'
+            try {
+              const tr = await T.dz('track/' + t.id); if (!tr || !tr.id) continue
+              if (await T.checkSong(t, tr, L)) { R.out++; continue }
+              const [al, ar, fy] = await Promise.all([tr.album ? T.dz('album/' + tr.album.id) : null, T.dz('artist/' + tr.artist.id), T.firstYear(t, tr)])
+              const end = T.DECADE_END[c], g = ((al && al.genres && al.genres.data) || []).map(x => x.id), why = []
+              if (end && !T.trueDecade(t) && fy < 9999 && (fy > end || fy < end - 9)) why.push('year?')
+              R.rows.push([pos, L[0].toUpperCase(), t.title + ' – ' + t.artist, fy, g.slice(0, 3).join('/'), Math.round(((ar && ar.nb_fan) || 0) / 1000) + 'k', why.join(' ')])
+            } catch (e) {}
+          }
+        }))
+        R.rows.sort((a, b) => a[0] - b[0])
+      } catch (e) { cstate.err.push(R.name + ': ' + e) }
+    }
+    cstate.stage = 'done'; cstate.done = true
+  }
+  const table = c => { const R = cstate.res[c]; return R ? R.name + ' (category ' + c + '): ' + R.songs + ' songs, ' + R.rows.length + ' read, ' + R.out + ' skipped by the game. Most songs: ' + R.artists.map(a => a.join(' ')).join(', ') + '\n' + R.rows.map(r => r.slice(1).join(' | ')).join('\n') : 'not read' }
+  T.weekly = { cstate, table, groupOf, cats: ids => { if (cstate.stage !== 'running') { cstate.done = false; cats(ids).catch(e => { cstate.err.push(String(e)); cstate.done = true }) } return 'started ' + (ids || groupOf(wk())).map(c => T.CATS[c][0]).join(', ') }, state, start: () => { if (state.stage === 'idle') run().catch(e => { state.err.push(String(e)); state.done = true }); return 'started' } }
 })()

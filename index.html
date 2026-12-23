@@ -421,7 +421,7 @@ nav a:hover{background:rgba(255,255,255,.08)}
 
 <script>
 // auto-update: GitHub Pages lets browsers cache the page ~10 min; reload once when a newer build exists
-const BUILD = '20261223054500'
+const BUILD = '20261223070000'
 try {
   fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => {
     const m = h.match(/const BUILD = '(\d+)'/)
@@ -1320,7 +1320,7 @@ setTimeout(async () => {
   for (const c of [0, 6, 1, 5, 2]) { if (!onHome()) return; try { await catTracks(c, () => {}) } catch {} await new Promise(r => setTimeout(r, 300)) }
 }, 1500)
 // ?audit exposes the song lists and filters to the browser console, for checking categories
-if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, onsetOf, checkSong, signature, get xcount() { return xcount }, get heard() { return heard }, skey, freshest, get CAT_CAP() { return CAT_CAP }, get used() { return used }, get recentA() { return recentA }, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf, LEVELS }
+if (/[?&]audit\b/.test(location.search)) window.T = { get cur() { return cur }, firstYear, trueDecade, get DECADE_END() { return DECADE_END }, get DIFFS() { return DIFFS }, onsetOf, checkSong, signature, get xcount() { return xcount }, get heard() { return heard }, skey, freshest, get CAT_CAP() { return CAT_CAP }, get used() { return used }, get recentA() { return recentA }, effRank, dz, CATS, catTracks, fiOnly, fiText, fiStrong, finnish, englishOk, RBAND, TIERS, UTIERS, rankOf, bandOf, keepHalf, OPT, srcOf, LEVELS }
 if (window.T) { const sc = document.createElement('script'); sc.src = 'audit.js?' + BUILD; document.head.append(sc) }
 $('playEndless').onclick = startEndless
 
